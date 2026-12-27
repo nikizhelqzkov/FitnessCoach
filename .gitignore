@@ -1,0 +1,38 @@
+node_modules/
+dist/
+build/
+coverage/
+.DS_Store
+*.log
+.env
+.env.*
+
+# Signing material never goes to Git
+*.keystore
+*.jks
+keystore.properties
+signing/
+
+# Android
+apps/mobile/android/.gradle/
+apps/mobile/android/app/build/
+apps/mobile/android/wear/build/
+apps/mobile/android/build/
+apps/mobile/android/local.properties
+apps/mobile/android/.kotlin/
+*.apk
+*.aab
+!docs/**/*.apk.md
+
+# iOS
+apps/mobile/ios/build/
+apps/mobile/ios/Pods/
+xcuserdata/
+DerivedData/
+*.ipa
+
+# Metro / tooling
+.metro-health-check*
+.vite/
+apps/web-family/dist/
+artifacts/

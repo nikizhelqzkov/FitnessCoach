@@ -1,0 +1,17 @@
+{
+  "name": "@fc/pdf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@fc/contracts": "workspace:*",
+    "@fc/figure": "workspace:*",
+    "@fc/i18n": "workspace:*"
+  },
+  "devDependencies": {
+    "@fc/content": "workspace:*",
+    "@fc/planner": "workspace:*"
+  }
+}

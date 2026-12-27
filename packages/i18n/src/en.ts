@@ -1,0 +1,65 @@
+import type { Dictionary } from './bg';
+
+type DeepPartial<T> = { [K in keyof T]?: T[K] extends string ? string : DeepPartial<T[K]> };
+
+/** English is prepared for a future release; missing keys fall back to Bulgarian. */
+export const en: DeepPartial<Dictionary> = {
+  app: { name: 'FitnessCoach', demoContent: 'Demo content – not yet reviewed by a coach', offline: 'Works offline' },
+  tabs: { today: 'Today', plan: 'Plan', progress: 'Progress', profile: 'Profile' },
+  common: {
+    continue: 'Continue',
+    back: 'Back',
+    cancel: 'Cancel',
+    confirm: 'Confirm',
+    save: 'Save',
+    skip: 'Skip',
+    yes: 'Yes',
+    no: 'No',
+    unknown: "I don't know",
+    minutes: '{{count}} min',
+    seconds: '{{count}} s',
+    kg: '{{value}} kg',
+    stepOf: 'Step {{current}} of {{total}}',
+  },
+  weekdays: { 1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday', 7: 'Sunday' },
+  weekdaysShort: { 1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 7: 'Sun' },
+  goals: {
+    consistency: 'Consistency',
+    general_fitness: 'General fitness',
+    strength: 'Strength',
+    muscle: 'Muscle',
+    endurance: 'Endurance',
+    weight_management: 'Weight management',
+  },
+  styles: { fitness: 'Classic gym', calisthenics: 'Calisthenics', mixed: 'Mixed', suggest: 'Suggest for me' },
+  tones: { calm: 'Calm', military: 'Military' },
+  templates: {
+    A: 'Base strength',
+    B: 'Control',
+    C: 'Endurance',
+    D: 'Quiet mission',
+    R: 'Recovery',
+    G: 'Gym',
+    FA: 'Full body A',
+    FB: 'Full body B',
+    UPPER: 'Upper body',
+    LOWER: 'Lower body',
+    CARDIO: 'Cardio',
+  },
+  session: {
+    start: 'Start',
+    pause: 'Pause',
+    resume: 'Resume',
+    skip: 'Skip',
+    swap: 'Swap',
+    stop: 'Stop',
+    alarming: 'Alarming symptom',
+    next: 'Next: {{name}}',
+    setOf: 'Set {{current}} of {{total}}',
+    finished: 'Workout finished',
+  },
+  safety: {
+    emergency: 'Stop immediately on chest pain, shortness of breath, fainting or dizziness. Call 112 for severe symptoms.',
+    stopRule: 'Pain stops the exercise.',
+  },
+};
