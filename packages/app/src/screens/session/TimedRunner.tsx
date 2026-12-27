@@ -1,0 +1,161 @@
+import { localize, type CommandTone, type TimedStep } from '@fc/contracts';
+import { getExercise } from '@fc/content';
+import { createTimedRuntime, cuesBetween, progressTimed, reduceTimed, type TimedCommand, type TimedRuntime } from '@fc/planner';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { ExerciseFigure } from '../../components/ExerciseFigure';
+import { Banner, Body, Button, Row, Screen } from '../../components/ui';
+import { cuePhrase, formatClock } from '../../domain/session';
+import { useTicker } from '../../hooks';
+import { useI18n } from '../../i18n';
+import { useAppState } from '../../state';
+import { colors, spacing, type } from '../../theme';
+
+export interface TimedOutcome {
+  runtime: TimedRuntime;
+  steps: TimedStep[];
+  alarming: boolean;
+}
+
+export function TimedRunner({
+  steps,
+  tone,
+  rounds,
+  onSwap,
+  onEnd,
+}: {
+  steps: TimedStep[];
+  tone: CommandTone;
+  rounds?: number;
+  onSwap?: (stepIndex: number) => TimedStep[] | undefined;
+  onEnd: (outcome: TimedOutcome) => void;
+}) {
+  const { t, locale } = useI18n();
+  const { platform } = useAppState();
+  const [current, setCurrent] = useState(steps);
+  const durations = useMemo(() => current.map((s) => s.durationMs), [current]);
+  const [rt, setRt] = useState<TimedRuntime>(() => createTimedRuntime(durations));
+  const lastActive = useRef(0);
+  const lastStep = useRef(-1);
+  const ended = useRef(false);
+  const nameOf = useCallback((id: string) => {
+    const c = getExercise(id);
+    return c ? localize(c.name, locale) : id;
+  }, [locale]);
+
+  const running = rt.state === 'running';
+  useTicker(200, running || rt.state === 'paused');
+  const now = platform.monotonicNow();
+  const p = progressTimed(rt, now);
+  const step = current[p.stepIndex];
+
+  const dispatch = useCallback(
+    (type: TimedCommand['type']) => setRt((prev) => reduceTimed(prev, { type, at: platform.monotonicNow() })),
+    [platform],
+  );
+
+  useEffect(() => {
+    platform.keepAwake(true);
+    setRt((prev) => reduceTimed(prev, { type: 'start', at: platform.monotonicNow() }));
+    return () => platform.keepAwake(false);
+  }, [platform]);
+
+  useEffect(() => {
+    if (!running) return;
+    for (const cue of cuesBetween(durations, lastActive.current, p.activeMs)) {
+      if (cue.type === 'countdown') platform.beep('countdown');
+      if (cue.type === 'finished') platform.beep('finish');
+    }
+    lastActive.current = p.activeMs;
+    if (p.stepIndex !== lastStep.current && !p.finished) {
+      lastStep.current = p.stepIndex;
+      platform.beep('start');
+      platform.vibrate(150);
+      platform.speak(cuePhrase(step, tone, t, nameOf));
+    }
+    if (p.finished && !ended.current) {
+      ended.current = true;
+      platform.speak(cuePhrase(undefined, tone, t, nameOf));
+      const done = reduceTimed(rt, { type: 'complete', at: now });
+      setRt(done);
+      onEnd({ runtime: done, steps: current, alarming: false });
+    }
+  });
+
+  const stop = (alarming: boolean) => {
+    if (ended.current) return;
+    ended.current = true;
+    const stopped = reduceTimed(rt, { type: 'stop', at: platform.monotonicNow() });
+    setRt(stopped);
+    onEnd({ runtime: stopped, steps: current, alarming });
+  };
+
+  const confirmStop = () =>
+    Alert.alert(t('session.stop'), t('session.stopConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('session.stop'), style: 'destructive', onPress: () => stop(false) },
+    ]);
+
+  const alarming = () => {
+    stop(true);
+    Alert.alert(t('session.alarmingTitle'), t('safety.emergency'));
+  };
+
+  const card = step?.exerciseId ? getExercise(step.exerciseId) : undefined;
+  const next = step?.nextExerciseId ? getExercise(step.nextExerciseId) : undefined;
+  const isWork = step?.kind === 'work';
+  return (
+    <Screen underHeader>
+      <Text style={[styles.kind, isWork && styles.kindWork]}>{step ? t(`stepKinds.${step.kind}`) : ''}</Text>
+      <Text style={styles.timer} accessibilityRole="timer" accessibilityLabel={formatClock(p.stepRemainingMs)}>
+        {formatClock(p.stepRemainingMs)}
+      </Text>
+      {rt.state === 'paused' && <Banner>{t('session.paused')}</Banner>}
+      {card && (
+        <View style={styles.figure}>
+          <ExerciseFigure media={card.media} size={200} animated={running && isWork} label={localize(card.name, locale)} />
+          <Text style={styles.name}>{localize(card.name, locale)}</Text>
+          <Body muted>{localize(card.cues[0], locale)}</Body>
+        </View>
+      )}
+      {next && <Body>{t('session.next', { name: localize(next.name, locale) })}</Body>}
+      {step?.round && rounds ? <Body muted>{t('session.round', { current: step.round, total: rounds })}</Body> : null}
+      <View style={styles.bar}>
+        <View style={[styles.barFill, { width: `${Math.round((p.activeMs / rt.totalMs) * 100)}%` }]} />
+      </View>
+      <Row>
+        {running ? (
+          <Button label={t('session.pause')} onPress={() => dispatch('pause')} />
+        ) : (
+          <Button label={t('session.resume')} onPress={() => dispatch('resume')} disabled={rt.state !== 'paused'} />
+        )}
+        <Button variant="secondary" label={t('session.skip')} onPress={() => dispatch('skip')} />
+        {onSwap && card?.easierId && (
+          <Button
+            variant="secondary"
+            label={t('session.swap')}
+            onPress={() => {
+              const swapped = onSwap(p.stepIndex);
+              if (swapped) setCurrent(swapped);
+            }}
+          />
+        )}
+      </Row>
+      <Row>
+        <Button variant="danger" label={t('session.stop')} onPress={confirmStop} />
+        <Button variant="danger" label={t('session.alarming')} onPress={alarming} />
+      </Row>
+      <Body muted>{t('session.keepAwake')}</Body>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  kind: { fontSize: type.heading, fontWeight: '700', color: colors.textMuted, textAlign: 'center' },
+  kindWork: { color: colors.primary },
+  timer: { fontSize: type.timer, fontWeight: '800', color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  figure: { alignItems: 'center', gap: spacing.s },
+  name: { fontSize: type.heading, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  bar: { height: 10, borderRadius: 5, backgroundColor: colors.border, overflow: 'hidden' },
+  barFill: { height: 10, backgroundColor: colors.primary },
+});

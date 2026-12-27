@@ -9,6 +9,7 @@ import { ExerciseDetailScreen, ExerciseLibraryScreen } from './screens/ExerciseS
 import { ProfileScreen, ProgressScreen, WelcomeScreen } from './screens/HomeScreens';
 import { OnboardingScreen } from './screens/OnboardingScreen';
 import { PlanOverviewScreen, ResultScreen, TodayPlanScreen } from './screens/PlanScreens';
+import { SessionFlow } from './screens/session/SessionFlow';
 import { useAppState } from './state';
 import { colors, type } from './theme';
 
@@ -20,6 +21,7 @@ export type RootParams = {
   Result: { status: 'ok' | 'blocked' | 'impossible'; reasonCodes: string[] };
   Library: undefined;
   Exercise: { id: string };
+  Session: { date: string };
 };
 
 const Tab = createBottomTabNavigator<TabParams>();
@@ -39,7 +41,13 @@ function Tabs({ navigation, appVersion }: NativeStackScreenProps<RootParams, 'Ta
         tabBarIconStyle: { display: 'none' },
       }}>
       <Tab.Screen name="Today" options={{ title: t('tabs.today') }}>
-        {() => <TodayPlanScreen onOpenExercise={openExercise} onBrowse={() => navigation.navigate('Library')} />}
+        {() => (
+          <TodayPlanScreen
+            onOpenExercise={openExercise}
+            onBrowse={() => navigation.navigate('Library')}
+            onStart={(date) => navigation.navigate('Session', { date })}
+          />
+        )}
       </Tab.Screen>
       <Tab.Screen name="Plan" options={{ title: t('tabs.plan') }}>
         {() => <PlanOverviewScreen onOpenExercise={openExercise} />}
@@ -89,10 +97,10 @@ export function RootNavigator({ appVersion }: { appVersion: string }) {
               initial={profile ? draftFromProfile(profile) : emptyDraft()}
               onFinish={async (draft) => {
                 const res = await completeOnboarding(draft);
-                navigation.reset({
-                  index: 0,
-                  routes: [{ name: 'Result', params: { status: res.status, reasonCodes: res.status === 'ok' ? res.warnings : res.reasonCodes } }],
-                });
+                const result = { name: 'Result' as const, params: { status: res.status, reasonCodes: res.status === 'ok' ? res.warnings : res.reasonCodes } };
+                navigation.reset(
+                  res.status === 'ok' ? { index: 1, routes: [{ name: 'Tabs' }, result] } : { index: 0, routes: [result] },
+                );
               }}
             />
           )}
@@ -113,6 +121,12 @@ export function RootNavigator({ appVersion }: { appVersion: string }) {
           {({ route, navigation }) => (
             <ExerciseDetailScreen id={route.params.id} onOpen={(id) => navigation.push('Exercise', { id })} />
           )}
+        </Stack.Screen>
+        <Stack.Screen name="Session" options={{ title: t('screens.session.title'), gestureEnabled: false }}>
+          {({ route, navigation }) => {
+            const day = plan?.days.find((d) => d.date === route.params.date);
+            return day ? <SessionFlow day={day} onClose={() => navigation.goBack()} /> : null;
+          }}
         </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>

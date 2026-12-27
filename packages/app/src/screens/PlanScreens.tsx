@@ -129,17 +129,29 @@ export function PlanOverviewScreen({ onOpenExercise }: { onOpenExercise: (id: st
   );
 }
 
-export function TodayPlanScreen({ onOpenExercise, onBrowse }: { onOpenExercise: (id: string) => void; onBrowse: () => void }) {
+export function TodayPlanScreen({
+  onOpenExercise,
+  onBrowse,
+  onStart,
+}: {
+  onOpenExercise: (id: string) => void;
+  onBrowse: () => void;
+  onStart: (date: string) => void;
+}) {
   const { t } = useI18n();
-  const { plan, today } = useAppState();
+  const { plan, today, sessions } = useAppState();
   const date = today();
   const day = plan?.days.find((d) => d.date === date);
   const next = plan?.days.find((d) => daysBetween(date, d.date) > 0 && d.kind === 'training');
+  const doneToday = sessions.some((s) => s.planDate === date && s.state === 'completed');
   return (
     <Screen>
       <Title>{t('tabs.today')}</Title>
       {day?.workout ? (
-        <WorkoutSummary day={day} onOpenExercise={onOpenExercise} />
+        <>
+          <WorkoutSummary day={day} onOpenExercise={onOpenExercise} />
+          {doneToday ? <Banner>{t('screens.session.doneToday')}</Banner> : <Button label={t('screens.session.start')} onPress={() => onStart(date)} />}
+        </>
       ) : (
         <Card>
           <Heading>{t('screens.today.restTitle')}</Heading>
@@ -147,7 +159,6 @@ export function TodayPlanScreen({ onOpenExercise, onBrowse }: { onOpenExercise: 
           {next && <Body muted>{t('screens.today.next', { day: dayLine(next, t) })}</Body>}
         </Card>
       )}
-      <Banner>{t('screens.today.sessionPending')}</Banner>
       <Button variant="secondary" label={t('screens.today.browse')} onPress={onBrowse} />
       <Body muted>{t('safety.emergency')}</Body>
     </Screen>

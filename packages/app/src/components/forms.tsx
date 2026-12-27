@@ -42,6 +42,34 @@ export function ChoiceList<T extends string | number>({
   );
 }
 
+export function Chips<V extends string | number>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { value: V; label: string }[];
+  value?: V;
+  onChange: (v: V) => void;
+}) {
+  return (
+    <View style={styles.chips} accessibilityRole="radiogroup">
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <Pressable
+            key={String(o.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(o.value)}
+            style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}>
+            <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return <ChoiceList multi options={[{ value: 'on', label }]} selected={value ? ['on'] : []} onToggle={() => onChange(!value)} />;
 }
@@ -77,6 +105,21 @@ export function NumberField({
 }
 
 const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
+  chip: {
+    minWidth: touch.minHeight,
+    minHeight: touch.minHeight,
+    paddingHorizontal: spacing.m,
+    borderRadius: touch.minHeight / 2,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  chipText: { fontSize: type.body, color: colors.text },
+  chipTextOn: { color: colors.onPrimary, fontWeight: '700' },
   list: { gap: spacing.s },
   option: {
     flexDirection: 'row',

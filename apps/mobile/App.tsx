@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { version } from './package.json';
 import { openEncryptedStorage } from './src/storage';
+import { androidPlatform } from './src/platform';
 
 const deviceClock: Clock = {
   nowUtcMs: () => Date.now(),
@@ -34,7 +35,7 @@ export default function App() {
       </View>
     );
   }
-  return <AppRoot appVersion={version} repository={repository} clock={deviceClock} />;
+  return <AppRoot appVersion={version} repository={repository} clock={deviceClock} platform={androidPlatform} />;
 }
 
 const styles = StyleSheet.create({

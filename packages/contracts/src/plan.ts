@@ -109,6 +109,8 @@ export const ProgressionState = z.object({
   workSec: WorkSeconds,
   levels: PatternLevels,
   emphasis: z.enum(['strength', 'conditioning']).optional(),
+  /** Working loads the person confirmed, keyed `${exerciseId}|${equipment}`. */
+  loads: z.record(z.string(), z.number().min(0).max(500)).optional(),
 });
 export type ProgressionState = z.infer<typeof ProgressionState>;
 

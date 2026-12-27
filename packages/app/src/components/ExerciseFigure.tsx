@@ -1,6 +1,7 @@
 import type { ExerciseMedia } from '@fc/contracts';
 import { CANVAS, pingPong, renderFigure, type Primitive } from '@fc/figure';
 import React, { useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
 import { figurePalette } from '../theme';
 
@@ -26,6 +27,23 @@ function usePhase(animated: boolean): number {
     return () => cancelAnimationFrame(raf);
   }, [animated]);
   return phase;
+}
+
+function useReduceMotion(): boolean {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then(
+      (on) => alive && setReduce(on),
+      () => undefined,
+    );
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+  return reduce;
 }
 
 function draw(p: Primitive, i: number) {
@@ -56,8 +74,10 @@ export function ExerciseFigure({
   animated?: boolean;
   label: string;
 }) {
-  const phase = usePhase(animated);
-  const prims = useMemo(() => renderFigure(media, animated ? pingPong(phase) : 0), [media, phase, animated]);
+  const reduceMotion = useReduceMotion();
+  const moving = animated && !reduceMotion;
+  const phase = usePhase(moving);
+  const prims = useMemo(() => renderFigure(media, moving ? pingPong(phase) : 0), [media, phase, moving]);
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${CANVAS} ${CANVAS}`} accessibilityLabel={label} accessible>
       {prims.map(draw)}

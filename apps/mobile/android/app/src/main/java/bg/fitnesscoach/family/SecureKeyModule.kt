@@ -35,14 +35,17 @@ class SecureKeyModule(context: ReactApplicationContext) : NativeSecureKeySpec(co
   }
 }
 
-class SecureKeyPackage : BaseReactPackage() {
+class FitnessCoachPackage : BaseReactPackage() {
   override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? =
-    if (name == SecureKeyModule.NAME) SecureKeyModule(reactContext) else null
+    when (name) {
+      SecureKeyModule.NAME -> SecureKeyModule(reactContext)
+      SessionSupportModule.NAME -> SessionSupportModule(reactContext)
+      else -> null
+    }
 
   override fun getReactModuleInfoProvider(): ReactModuleInfoProvider = ReactModuleInfoProvider {
-    mapOf(
-      SecureKeyModule.NAME to
-        ReactModuleInfo(SecureKeyModule.NAME, SecureKeyModule.NAME, false, false, false, true),
-    )
+    listOf(SecureKeyModule.NAME, SessionSupportModule.NAME).associateWith { name ->
+      ReactModuleInfo(name, name, false, false, false, true)
+    }
   }
 }

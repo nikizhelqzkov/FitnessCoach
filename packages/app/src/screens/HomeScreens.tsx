@@ -23,10 +23,36 @@ export function WelcomeScreen({ onStart, onBrowse }: { onStart: () => void; onBr
 
 export function ProgressScreen() {
   const { t } = useI18n();
+  const { sessions, plan } = useAppState();
+  const finished = [...sessions]
+    .filter((s) => s.state === 'completed' || s.state === 'stopped')
+    .sort((a, b) => b.localDate.localeCompare(a.localDate));
+  const planned = plan?.days.filter((d) => d.kind === 'training').length ?? 0;
+  const completed = finished.filter((s) => s.state === 'completed').length;
   return (
     <Screen>
       <Title>{t('tabs.progress')}</Title>
-      <Body muted>{t('screens.progress.empty')}</Body>
+      {finished.length === 0 ? (
+        <Body muted>{t('screens.progress.empty')}</Body>
+      ) : (
+        <>
+          <Card>
+            <Heading>{t('screens.progress.summary', { done: completed, planned })}</Heading>
+          </Card>
+          {finished.map((s) => (
+            <Card key={s.sessionId}>
+              <Heading>{`${s.localDate} · ${s.template ? t(`templates.${s.template}`) : ''}`}</Heading>
+              <Body>
+                {t('screens.progress.line', {
+                  minutes: Math.round(s.activeMs / 60000),
+                  effort: s.feedback?.effort ?? '–',
+                })}
+              </Body>
+              {s.state === 'stopped' && <Body muted>{t('screens.progress.stopped')}</Body>}
+            </Card>
+          ))}
+        </>
+      )}
     </Screen>
   );
 }
