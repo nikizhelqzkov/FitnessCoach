@@ -3,9 +3,10 @@
 Семейно приложение за класически фитнес, калистеника (по избор с военен тон на командите), домашни и
 смесени тренировки. Работи без интернет, без акаунт и без месечни разходи.
 
-> **Състояние:** Етап 0 е готов – логиката, съдържанието и PDF шаблоните са реализирани и покрити с
-> автоматични тестове. Мобилното приложение (Етап 1+) е в процес. Нищо не е проверявано на физическо
-> устройство. Подробно: [TASKS.md](TASKS.md).
+> **Състояние:** Етапи 0–1 са готови, Етап 2 е почти готов. На Android 17 емулатор работят: анкетата,
+> генерирането на 8-седмичен план, екраните „Днес“, „План“, „Профил“, каталогът с анимирани илюстрации
+> и криптираната база (SQLCipher). Екранът за водене на тренировка (таймер, глас, серии), PDF, архив,
+> PWA и часовникът предстоят. Нищо не е проверявано на физическо устройство. Подробно: [TASKS.md](TASKS.md).
 
 | Документ | Съдържание |
 |---|---|
@@ -63,15 +64,30 @@ sdkmanager "platform-tools" "emulator" "platforms;android-37.0" "build-tools;36.
 
 | Команда | Какво прави |
 |---|---|
-| `pnpm verify` | TypeScript (strict), ESLint, всички тестове |
-| `pnpm test` | Vitest веднъж |
+| `pnpm verify` | TypeScript (strict), ESLint, всички тестове (Vitest + Jest) |
+| `pnpm test` | Само тестовете |
 | `pnpm test:watch` | Vitest в режим наблюдение |
+
+### Стартиране на Android емулатор (debug)
+
+```bash
+source scripts/env.sh
+avdmanager create avd -n FC_Phone_API37 -k "system-images;android-37.2;google_apis;arm64-v8a" -d pixel_7
+emulator -avd FC_Phone_API37 &                      # отделен терминал
+cd apps/mobile/android && ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
+adb install -r app/build/outputs/apk/debug/app-debug.apk && adb reverse tcp:8081 tcp:8081
+cd .. && npx react-native start                     # Metro; приложението се отваря от емулатора
+```
+
+Първото сглобяване изтегля NDK и зависимости (~40 мин зад прокси), следващите са ~2 мин.
+На Android 17 debug версията иска „устройства наблизо“ – нужно е само за Metro.
 
 ## Структура
 
 ```
-apps/mobile        React Native (Android, iOS) + Wear OS модул   – предстои
+apps/mobile        React Native 0.89 (Android; iOS проект за Simulator)
 apps/web-family    PWA за iPhone                                  – предстои
+packages/app       общи екрани, състояние, хранилище (Android + бъдещ PWA)
 packages/contracts схеми и типове (zod), JSON фикстури
 packages/planner   план за 56 дни, адаптация, таймери
 packages/content   каталог упражнения (draft)

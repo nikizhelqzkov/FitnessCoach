@@ -7,8 +7,9 @@ coverage/
 .env
 .env.*
 
-# Signing material never goes to Git
+# Signing material never goes to Git (the RN template debug key is public and needed for debug builds)
 *.keystore
+!apps/mobile/android/app/debug.keystore
 *.jks
 keystore.properties
 signing/

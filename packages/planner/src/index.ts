@@ -11,3 +11,4 @@ export * from './adapt';
 export * from './timed-runtime';
 export * from './strength-runtime';
 export * from './session-record';
+export * from './onboarding';

@@ -1,0 +1,43 @@
+import { AppRoot, Repository, colors, type Clock } from '@fc/app';
+import { createTranslator } from '@fc/i18n';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { version } from './package.json';
+import { openEncryptedStorage } from './src/storage';
+
+const deviceClock: Clock = {
+  nowUtcMs: () => Date.now(),
+  timezone: () => Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Europe/Sofia',
+};
+
+export default function App() {
+  const [repository, setRepository] = useState<Repository>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    openEncryptedStorage()
+      .then((adapter) => setRepository(new Repository(adapter)))
+      .catch(() => setFailed(true));
+  }, []);
+
+  if (failed) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.error}>{createTranslator('bg')('app.storageError')}</Text>
+      </View>
+    );
+  }
+  if (!repository) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+  return <AppRoot appVersion={version} repository={repository} clock={deviceClock} />;
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.background },
+  error: { fontSize: 18, color: colors.danger, textAlign: 'center' },
+});

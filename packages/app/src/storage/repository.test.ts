@@ -1,0 +1,43 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { makeProfile } from '../../../planner/src/test-fixtures';
+import { MemoryStorage } from './memory';
+import { MIGRATIONS, Repository, StorageError } from './repository';
+
+const session = JSON.parse(
+  readFileSync(new URL('../../../contracts/fixtures/session.strength.v1.json', import.meta.url), 'utf8'),
+);
+
+describe('Repository', () => {
+  it('round-trips a profile and a session per owner', async () => {
+    const repo = new Repository(new MemoryStorage());
+    const profile = makeProfile();
+    await repo.save('profiles', profile);
+    await repo.save('sessions', session);
+    expect(await repo.get('profiles', profile.id)).toEqual(profile);
+    expect(await repo.list('sessions', profile.id)).toHaveLength(1);
+    expect(await repo.list('sessions', '00000000-0000-4000-8000-000000000000')).toHaveLength(0);
+  });
+
+  it('rejects invalid data on write and corrupted data on read', async () => {
+    const adapter = new MemoryStorage();
+    const repo = new Repository(adapter);
+    await expect(repo.save('sessions', { ...session, elapsedMs: -5 })).rejects.toThrow();
+    await adapter.put('sessions', { id: 'x', profileId: 'p', schemaVersion: 1, updatedAtUtc: '', json: '{"foo":1}' });
+    await expect(repo.get('sessions', 'x')).rejects.toBeInstanceOf(StorageError);
+  });
+
+  it('refuses records written by a newer app version', async () => {
+    const adapter = new MemoryStorage();
+    await adapter.put('sessions', { id: 'x', profileId: 'p', schemaVersion: 99, updatedAtUtc: '', json: JSON.stringify(session) });
+    await expect(new Repository(adapter).get('sessions', 'x')).rejects.toMatchObject({ code: 'future_version' });
+  });
+
+  it('migrations table starts empty for v1 and wipeAll deletes everything', async () => {
+    expect(Object.values(MIGRATIONS).every((m) => Object.keys(m).length === 0)).toBe(true);
+    const repo = new Repository(new MemoryStorage());
+    await repo.save('sessions', session);
+    await repo.wipeAll();
+    expect(await repo.list('sessions', session.profileId)).toHaveLength(0);
+  });
+});

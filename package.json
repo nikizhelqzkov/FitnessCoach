@@ -9,9 +9,9 @@
     "node": ">=22.11.0"
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run && pnpm --filter @fc/mobile test",
     "test:watch": "vitest",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @fc/mobile typecheck",
     "lint": "eslint .",
     "verify": "pnpm typecheck && pnpm lint && pnpm test",
     "content:report": "tsx scripts/content-report.ts"
