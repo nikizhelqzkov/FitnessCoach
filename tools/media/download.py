@@ -17,6 +17,7 @@ from huggingface_hub import HfApi, hf_hub_url  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 CHUNK = 1 << 20
+PROGRESS_EVERY = 512 * CHUNK
 RETRY_PAUSE_SEC = 5
 
 
@@ -33,8 +34,15 @@ def fetch(url: str, part: Path, size: int) -> None:
                 skip = have if resp.status != 206 else 0
                 while skip > 0 and (dropped := resp.read(min(CHUNK, skip))):
                     skip -= len(dropped)
-                while chunk := resp.read(CHUNK):
+                    if skip % PROGRESS_EVERY < CHUNK:
+                        print(f"{part.name}: skipping, {skip // CHUNK} MB to go", flush=True)
+                # The proxy may keep the connection open after the last byte, so never wait for EOF.
+                left = size - have
+                while left > 0 and (chunk := resp.read(min(CHUNK, left))):
                     out.write(chunk)
+                    left -= len(chunk)
+                    if left % PROGRESS_EVERY < CHUNK:
+                        print(f"{part.name}: {left // CHUNK} MB left", flush=True)
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
             print(f"retry {part.name} at {have // CHUNK} MB: {e}", flush=True)
             time.sleep(RETRY_PAUSE_SEC)

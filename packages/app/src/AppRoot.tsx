@@ -8,6 +8,8 @@ import { AppStateProvider, type Clock } from './state';
 import { VideoSurfaceProvider, type VideoSurface } from './components/ExerciseDemo';
 import { DocumentPortsProvider } from './documentPorts';
 import type { SessionPlatform } from './domain/session';
+import type { SessionEngine } from './domain/sessionEngine';
+import type { WearBridge } from './domain/watch';
 import type { BackupCrypto, FileExchange, PdfExporter } from './ports';
 import type { Repository } from './storage/repository';
 
@@ -16,6 +18,8 @@ export function AppRoot({
   repository,
   clock,
   platform,
+  engine,
+  wear,
   video,
   pdfExporter,
   backupCrypto,
@@ -26,6 +30,8 @@ export function AppRoot({
   repository: Repository;
   clock: Clock;
   platform?: SessionPlatform;
+  engine?: SessionEngine;
+  wear?: WearBridge;
   video?: VideoSurface;
   pdfExporter?: PdfExporter;
   backupCrypto?: BackupCrypto;
@@ -37,7 +43,13 @@ export function AppRoot({
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" />
       <I18nProvider locale={locale}>
-        <AppStateProvider repository={repository} clock={clock} {...(platform ? { platform } : {})}>
+        <AppStateProvider
+          repository={repository}
+          clock={clock}
+          {...(platform ? { platform } : {})}
+          {...(engine ? { engine } : {})}
+          {...(wear ? { wear } : {})}
+        >
           <VideoSurfaceProvider value={video}>
             <DocumentPortsProvider value={documents}>
               <RootNavigator appVersion={appVersion} />

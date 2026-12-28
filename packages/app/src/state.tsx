@@ -31,7 +31,10 @@ import { newId } from './domain/ids';
 import { recordFromCheckpoint } from './domain/liveSession';
 import { toProfile, type OnboardingDraft } from './domain/onboarding';
 import { silentPlatform, type SessionPlatform } from './domain/session';
+import type { SessionEngine } from './domain/sessionEngine';
+import type { WearBridge } from './domain/watch';
 import { StorageError, type Repository } from './storage/repository';
+import { useWatchResults } from './watchSync';
 
 export interface AppData {
   ready: boolean;
@@ -62,6 +65,10 @@ interface TemplateActions {
 
 interface AppStateValue extends AppData, CheckpointActions, TemplateActions {
   platform: SessionPlatform;
+  /** Android foreground service for cues with the screen off; absent on web and in tests. */
+  engine?: SessionEngine;
+  /** Link to a paired watch; absent where there is none. */
+  wear?: WearBridge;
   clock: Clock;
   completeOnboarding(draft: OnboardingDraft): Promise<GenerateResult>;
   saveSession(record: SessionRecord): Promise<void>;
@@ -189,11 +196,15 @@ export function AppStateProvider({
   repository,
   clock,
   platform = silentPlatform,
+  engine,
+  wear,
   children,
 }: Readonly<{
   repository: Repository;
   clock: Clock;
   platform?: SessionPlatform;
+  engine?: SessionEngine;
+  wear?: WearBridge;
   children: React.ReactNode;
 }>) {
   const [data, setData] = useState<AppData>({ ready: false, sessions: [], templates: [] });
@@ -306,6 +317,16 @@ export function AppStateProvider({
   const changeToday = useChangeToday(repository, data, setData, today);
   const checkpoints = useCheckpointActions(repository, data, setData, clock, platform);
   const templates = useTemplateActions(repository, setData);
+  useWatchResults(wear, {
+    ...(data.profile ? { profileId: data.profile.id } : {}),
+    sessions: data.sessions,
+    ...(data.checkpoint ? { checkpoint: data.checkpoint } : {}),
+    ...(data.plan ? { plan: data.plan } : {}),
+    nowUtcMs: () => clock.nowUtcMs(),
+    timezone: () => clock.timezone(),
+    saveSession,
+    clearCheckpoint: checkpoints.clearCheckpoint,
+  });
 
   const value = useMemo(
     () => ({
@@ -313,6 +334,8 @@ export function AppStateProvider({
       ...checkpoints,
       ...templates,
       platform,
+      ...(engine ? { engine } : {}),
+      ...(wear ? { wear } : {}),
       clock,
       completeOnboarding,
       saveSession,
@@ -330,6 +353,8 @@ export function AppStateProvider({
       checkpoints,
       templates,
       platform,
+      engine,
+      wear,
       clock,
       completeOnboarding,
       saveSession,

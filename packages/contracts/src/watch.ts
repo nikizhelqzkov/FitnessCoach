@@ -28,6 +28,7 @@ export const WatchPlanMessage = z.object({
   mode: SessionMode,
   steps: z.array(WatchStep).min(1).max(400),
 });
+export type WatchPlanMessage = z.infer<typeof WatchPlanMessage>;
 
 export const WatchCommandName = z.enum(['start', 'pause', 'resume', 'skip', 'complete_set', 'extend_rest', 'end']);
 export type WatchCommandName = z.infer<typeof WatchCommandName>;
@@ -39,6 +40,7 @@ export const WatchCommandMessage = z.object({
   command: WatchCommandName,
   actualReps: z.number().int().min(0).max(200).optional(),
 });
+export type WatchCommandMessage = z.infer<typeof WatchCommandMessage>;
 
 export const WatchStateMessage = z.object({
   ...Base,
@@ -51,12 +53,14 @@ export const WatchStateMessage = z.object({
   ackCommandId: Uuid.optional(),
   heartRateBpm: z.number().int().min(20).max(250).optional(),
 });
+export type WatchStateMessage = z.infer<typeof WatchStateMessage>;
 
 export const WatchAckMessage = z.object({
   ...Base,
   type: z.literal('ack'),
   ackCommandId: Uuid,
 });
+export type WatchAckMessage = z.infer<typeof WatchAckMessage>;
 
 export const WatchMessage = z.discriminatedUnion('type', [
   WatchPlanMessage,

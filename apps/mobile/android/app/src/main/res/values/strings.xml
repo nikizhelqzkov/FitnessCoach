@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">FitnessCoach</string>
+    <string name="notification_channel">Активна тренировка</string>
+    <string name="notification_title">Тренировка</string>
 </resources>

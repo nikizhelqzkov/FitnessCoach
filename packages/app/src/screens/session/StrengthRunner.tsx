@@ -7,6 +7,7 @@ import { ExerciseDemo } from '../../components/ExerciseDemo';
 import { Chips, Stepper } from '../../components/forms';
 import { Banner, Body, Button, Card, Heading, Row, Screen } from '../../components/ui';
 import { formatClock } from '../../domain/session';
+import { restTimeline, type SessionEngine } from '../../domain/sessionEngine';
 import { useTicker } from '../../hooks';
 import { useI18n } from '../../i18n';
 import { useAppState } from '../../state';
@@ -38,6 +39,8 @@ export function StrengthRunner({
   sets: initialSets,
   tone,
   initial,
+  engine,
+  notice,
   onCheckpoint,
   onEnd,
 }: Readonly<{
@@ -45,6 +48,9 @@ export function StrengthRunner({
   tone: CommandTone;
   /** A restored runtime (paused) and the sets as they were, including added ones. */
   initial?: { runtime: StrengthRuntime; sets: SetStep[] };
+  /** While set, the foreground service signals the end of a rest and the screen stays silent. */
+  engine?: SessionEngine;
+  notice?: string;
   /** Called on every command: start, set done/skipped, rest, added set, pause/resume. */
   onCheckpoint?: (runtime: StrengthRuntime, sets: SetStep[]) => void;
   onEnd: (o: StrengthOutcome) => void;
@@ -69,6 +75,10 @@ export function StrengthRunner({
 
   const at = () => platform.monotonicNow();
   const send = useCallback((cmd: StrengthCommand) => setRt((r) => reduceStrength(r, cmd)), []);
+  const nameOf = useCallback((id: string) => {
+    const c = getExercise(id);
+    return c ? localize(c.name, locale) : id;
+  }, [locale]);
 
   useEffect(() => {
     platform.keepAwake(true);
@@ -92,14 +102,36 @@ export function StrengthRunner({
   }, [currentId, rt.phase]);
 
   const rest = restStatus(rt, at());
+  const currentName = current ? nameOf(current.exerciseId) : '';
+  const setCaption = current ? `${currentName} · ${t('session.setOf', { current: current.setIndex, total: current.setCount })}` : '';
+  // Runs before the readiness check below, so even an immediately finished rest is left to the engine.
+  useEffect(() => {
+    if (!engine || rt.state === 'ready') return;
+    if (rt.state !== 'running') engine.setIdle(t('session.paused'), true);
+    else if (rt.phase === 'rest' && rt.restStartedAt !== null && !restAnnounced.current) {
+      const title = currentName ? `${t('session.restTimer')} · ${currentName}` : t('session.restTimer');
+      engine.setTimeline(restTimeline(rt.restTargetMs + rt.restExtraMs, title, tone, t), { running: true, activeMs: 0, at: rt.restStartedAt });
+    } else engine.setIdle(rt.phase === 'rest' ? t('session.restReady') : setCaption, false);
+  }, [engine, rt, currentName, setCaption, tone, t]);
+
   useEffect(() => {
     if (rt.phase === 'rest' && rest.ready && !restAnnounced.current) {
       restAnnounced.current = true;
+      if (engine) return;
       platform.beep('start');
       platform.vibrate(300);
       platform.speak(t(`cues.${tone}.restOver`));
     }
   });
+
+  const finishRef = useRef<(type: 'finish' | 'stop') => void>(() => undefined);
+  useEffect(() => {
+    if (!engine) return undefined;
+    return engine.onAction((a) => {
+      if (a.action === 'stop') finishRef.current('stop');
+      else send({ type: a.action, at: a.at });
+    });
+  }, [engine, send]);
 
   const finish = (type: 'finish' | 'stop', alarming = false) => {
     if (ended.current) return;
@@ -108,6 +140,7 @@ export function StrengthRunner({
     setRt(done);
     onEnd({ runtime: done, sets, alarming });
   };
+  finishRef.current = finish;
 
   useEffect(() => {
     if (!currentId && rt.phase === 'rest' && rt.state === 'running') {
@@ -144,6 +177,7 @@ export function StrengthRunner({
           <Button variant="secondary" label={t('session.extendRest')} onPress={() => send({ type: 'extend_rest', at: at(), ms: 30_000 })} />
         </Row>
         <Button variant="danger" label={t('session.stop')} onPress={() => finish('stop')} />
+        {notice ? <Body muted>{notice}</Body> : null}
       </Screen>
     );
   }

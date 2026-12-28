@@ -1,10 +1,12 @@
 import {
+  localize,
   type CheckpointPhase,
   type Discomfort,
   type Feedback,
   type PlanDay,
   type Readiness,
   type SessionCheckpoint,
+  type SessionRecord,
   type SetStep,
   type StopReason,
   type Technique,
@@ -30,11 +32,14 @@ import { decideAfterSession, type Proposal } from '../../domain/adaptation';
 import { newId } from '../../domain/ids';
 import { endSummary, finishLive, recordBase, restoreLive, startLive, toCheckpoint, type LiveSession, type SessionContext } from '../../domain/liveSession';
 import { timedSteps } from '../../domain/session';
+import { canRunOnWatch, toWatchPlan, unconfirmedWork, watchStepTitle, withWatchFeedback } from '../../domain/watch';
 import { useI18n } from '../../i18n';
 import { useAppState } from '../../state';
 import { ProposalCard } from './ProposalCard';
 import { StrengthRunner, type StrengthOutcome } from './StrengthRunner';
 import { TimedRunner, type TimedOutcome } from './TimedRunner';
+import { useEngineSession } from './useEngineSession';
+import { WatchRunner } from './WatchRunner';
 
 /** Where a session comes from: today's plan, a free workout, or a checkpoint left by a killed process. */
 export type SessionSource =
@@ -47,6 +52,7 @@ type Phase =
   | { kind: 'warmup' }
   | { kind: 'sets' }
   | { kind: 'cooldown' }
+  | { kind: 'watch'; sessionId: string; autoStart: boolean }
   | { kind: 'feedback'; stopped: boolean; workElapsed: number }
   | { kind: 'done'; proposal?: Proposal; applied: boolean };
 
@@ -149,11 +155,17 @@ interface FlowStart {
   phase: Phase;
 }
 
+function restoredPhase(cp: SessionCheckpoint, r: ReturnType<typeof restoreLive>, mono: number): Phase {
+  if (cp.device === 'watch') return { kind: 'watch', sessionId: r.live.sessionId, autoStart: false };
+  if (r.phase === 'feedback') return { kind: 'feedback', ...endSummary(r.live, r.workout, mono) };
+  return { kind: r.phase };
+}
+
 function startFrom(source: SessionSource, now: ClockAnchor): FlowStart {
   if (source.kind === 'free') return { workout: source.workout, phase: { kind: 'readiness' } };
   if (source.kind === 'plan') return { ...(source.day.workout ? { workout: source.day.workout } : {}), planDate: source.day.date, phase: { kind: 'readiness' } };
   const r = restoreLive(source.checkpoint, now);
-  const phase: Phase = r.phase === 'feedback' ? { kind: 'feedback', ...endSummary(r.live, r.workout, now.mono) } : { kind: r.phase };
+  const phase = restoredPhase(source.checkpoint, r, now.mono);
   return { workout: r.workout, live: r.live, phase, ...(r.planDate ? { planDate: r.planDate } : {}), ...(r.readiness ? { readiness: r.readiness } : {}) };
 }
 
@@ -175,15 +187,49 @@ function useVoiceAvailable(): boolean {
   return voice;
 }
 
+function useWatchConnected(): boolean {
+  const { wear } = useAppState();
+  const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    if (!wear) return undefined;
+    let alive = true;
+    wear.isWatchConnected().then(
+      (ok) => alive && setConnected(ok),
+      () => alive && setConnected(false),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [wear]);
+  return connected;
+}
+
 function ReadinessStep({
   readiness,
+  onWatch,
   onChange,
   onBegin,
+  onBeginWatch,
   onClose,
-}: Readonly<{ readiness?: Readiness; onChange: (r: Readiness) => void; onBegin: (light: boolean) => void; onClose: () => void }>) {
+}: Readonly<{
+  readiness?: Readiness;
+  /** Offered only when a watch is connected and the workout fits the watch protocol. */
+  onWatch: boolean;
+  onChange: (r: Readiness) => void;
+  onBegin: (light: boolean) => void;
+  onBeginWatch: () => Promise<boolean>;
+  onClose: () => void;
+}>) {
   const { t } = useI18n();
   const voice = useVoiceAvailable();
+  const watch = useWatchConnected() && onWatch;
+  const [watchFailed, setWatchFailed] = useState(false);
   const action = readiness ? readinessAction(readiness) : undefined;
+  const beginWatch = () =>
+    onBeginWatch().then(
+      (ok) => setWatchFailed(!ok),
+      () => setWatchFailed(true),
+    );
   return (
     <Screen underHeader>
       <Title>{t('readiness.question')}</Title>
@@ -194,6 +240,8 @@ function ReadinessStep({
         onToggle={onChange}
       />
       {action?.action === 'proceed' && <Button label={t('session.start')} onPress={() => onBegin(false)} />}
+      {action?.action === 'proceed' && watch && <Button variant="secondary" label={t('watch.start')} onPress={() => void beginWatch()} />}
+      {watchFailed && <Banner>{t('watch.notReached')}</Banner>}
       {action?.action === 'offer_easier' && (
         <>
           <Body>{t('readiness.offerEasier')}</Body>
@@ -225,9 +273,9 @@ function ReadinessStep({
  * and on pause/resume, so a killed process can continue or save what was done.
  */
 export function SessionFlow({ source, onClose }: Readonly<{ source: SessionSource; onClose: () => void }>) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const app = useAppState();
-  const { profile, plan, platform, clock, sessions } = app;
+  const { profile, plan, platform, clock, sessions, wear } = app;
   const anchor = (): ClockAnchor => ({ mono: platform.monotonicNow(), utcMs: clock.nowUtcMs() });
   const [start] = useState(() => startFrom(source, anchor()));
   const [phase, setPhase] = useState<Phase>(start.phase);
@@ -238,8 +286,19 @@ export function SessionFlow({ source, onClose }: Readonly<{ source: SessionSourc
   const restored = useRef({ timed: start.live?.timed, strength: start.live?.strength });
   const closed = useRef(false);
   const warned = useRef(false);
+  const watchRecordId = useRef<string | undefined>(undefined);
+  const beginning = useRef(false);
+  const engineSession = useEngineSession();
+  const restoredRunner = start.phase.kind === 'warmup' || start.phase.kind === 'sets' || start.phase.kind === 'cooldown';
+  const startEngine = engineSession.start;
+  useEffect(() => {
+    if (restoredRunner) void startEngine();
+  }, [restoredRunner, startEngine]);
   if (!profile || !workout) return null;
   const tone = profile.commandTone;
+  const engine = engineSession.engine;
+  const notice = engineSession.refused ? t('engine.refused') : undefined;
+  const runnerExtras = { ...(engine ? { engine } : {}), ...(notice ? { notice } : {}) };
 
   const context = (w: Workout): SessionContext => ({
     profileId: profile.id,
@@ -259,11 +318,45 @@ export function SessionFlow({ source, onClose }: Readonly<{ source: SessionSourc
     });
   };
 
-  const begin = (light: boolean) => {
+  const begin = async (light: boolean) => {
+    if (beginning.current) return;
+    beginning.current = true;
     const w = (light && lightVariant()) || workout;
     setWorkout(w);
+    await engineSession.start();
     live.current = startLive(newId(), anchor());
     setPhase(w.mode === 'strength' ? { kind: 'warmup' } : { kind: 'sets' });
+  };
+
+  const nameOf = (id: string) => {
+    const c = getExercise(id);
+    return c ? localize(c.name, locale) : id;
+  };
+
+  const beginOnWatch = async (): Promise<boolean> => {
+    if (!wear || beginning.current) return false;
+    beginning.current = true;
+    const now = anchor();
+    const l = startLive(newId(), now);
+    const message = toWatchPlan(l.sessionId, workout, (s) => watchStepTitle(s, t, nameOf));
+    try {
+      // Stored first, so a result that arrives after an app restart can still be saved with its plan.
+      await app.saveCheckpoint({ ...toCheckpoint(l, context(workout), 'sets', now), device: 'watch' });
+      if (!(await wear.sendPlan(message))) {
+        await app.clearCheckpoint();
+        return false;
+      }
+    } finally {
+      beginning.current = false;
+    }
+    live.current = l;
+    setPhase({ kind: 'watch', sessionId: l.sessionId, autoStart: true });
+    return true;
+  };
+
+  const onWatchFinished = (record: SessionRecord) => {
+    watchRecordId.current = record.sessionId;
+    setPhase({ kind: 'feedback', stopped: record.state !== 'completed', workElapsed: unconfirmedWork(record) });
   };
 
   const lightVariant = (): Workout | undefined => {
@@ -279,6 +372,7 @@ export function SessionFlow({ source, onClose }: Readonly<{ source: SessionSourc
   const toFeedback = () => {
     const l = live.current;
     if (!l) return;
+    engineSession.stop();
     setPhase({ kind: 'feedback', ...endSummary(l, workout, platform.monotonicNow()) });
     persist('feedback');
   };
@@ -329,16 +423,20 @@ export function SessionFlow({ source, onClose }: Readonly<{ source: SessionSourc
   };
 
   const save = async (feedback: Feedback, confirmedWork: number | undefined) => {
+    const watched = sessions.find((s) => s.sessionId === watchRecordId.current);
     const l = live.current;
-    if (!l) return;
-    const record = finishLive({
-      live: l,
-      workout,
-      base: recordBase(l, context(workout), plan),
-      now: anchor(),
-      feedback,
-      ...(confirmedWork === undefined ? {} : { confirmedWork }),
-    });
+    let record: SessionRecord;
+    if (watched) record = withWatchFeedback(watched, feedback, confirmedWork, clock.nowUtcMs());
+    else if (l) {
+      record = finishLive({
+        live: l,
+        workout,
+        base: recordBase(l, context(workout), plan),
+        now: anchor(),
+        feedback,
+        ...(confirmedWork === undefined ? {} : { confirmedWork }),
+      });
+    } else return;
     await app.saveSession(record);
     closed.current = true;
     await app.clearCheckpoint();
@@ -354,7 +452,18 @@ export function SessionFlow({ source, onClose }: Readonly<{ source: SessionSourc
 
   switch (phase.kind) {
     case 'readiness':
-      return <ReadinessStep {...(readiness ? { readiness } : {})} onChange={setReadiness} onBegin={begin} onClose={onClose} />;
+      return (
+        <ReadinessStep
+          {...(readiness ? { readiness } : {})}
+          onWatch={canRunOnWatch(workout)}
+          onChange={setReadiness}
+          onBegin={(light) => void begin(light)}
+          onBeginWatch={beginOnWatch}
+          onClose={onClose}
+        />
+      );
+    case 'watch':
+      return <WatchRunner sessionId={phase.sessionId} workout={workout} autoStart={phase.autoStart} onFinished={onWatchFinished} />;
     case 'warmup':
     case 'cooldown': {
       const all = timedSteps(workout);
@@ -367,6 +476,7 @@ export function SessionFlow({ source, onClose }: Readonly<{ source: SessionSourc
           steps={part}
           tone={tone}
           {...(initial ? { initial } : {})}
+          {...runnerExtras}
           onCheckpoint={timedCheckpoint(phase.kind)}
           onEnd={onFrameEnd}
         />
@@ -380,6 +490,7 @@ export function SessionFlow({ source, onClose }: Readonly<{ source: SessionSourc
             sets={workout.steps.filter((s): s is SetStep => s.type === 'set')}
             tone={tone}
             {...(initial ? { initial } : {})}
+            {...runnerExtras}
             onCheckpoint={strengthCheckpoint}
             onEnd={onStrengthEnd}
           />
@@ -393,6 +504,7 @@ export function SessionFlow({ source, onClose }: Readonly<{ source: SessionSourc
           tone={tone}
           {...roundsProp}
           {...(initial ? { initial } : {})}
+          {...runnerExtras}
           onSwap={swapToEasier}
           onCheckpoint={timedCheckpoint('sets')}
           onEnd={onIntervalsEnd}

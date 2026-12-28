@@ -69,6 +69,8 @@ export const SessionCheckpoint = z.object({
   workout: Workout,
   readiness: Readiness.optional(),
   phase: CheckpointPhase,
+  /** Where the session runs; absent means the phone. A watch session waits here for the watch's final result. */
+  device: z.enum(['phone', 'watch']).optional(),
   startedAtUtc: IsoUtc,
   startedMono: Mono,
   endedMono: Mono.optional(),

@@ -78,9 +78,10 @@
 
 ## Етап 5 · Android нативно и release
 
-- [ ] `SessionEngine` TurboModule: foreground service `health`, известие, сигнали при изгасен екран
+- [x] `SessionEngine` TurboModule: foreground service `health` (+ ACTIVITY_RECOGNITION), известие с пауза/стоп, сигнали при изгасен екран (емулатор: 70 s изгасен екран, известието напредва)
 - [x] `PdfExporter` TurboModule (PrintManager)
-- [ ] `familyRelease` подписване (локална процедура за ключ, без ключове в Git)
+- [x] `familyRelease` подписване (локална процедура за ключ, без ключове в Git); без ключ release излиза `*-unsigned.apk` (телефон и часовник)
+- [ ] Семеен ключ – създава го собственикът с `scripts/create-family-keystore.sh`
 - [ ] `FitnessCoach-phone-v1.apk` + SHA-256 + ADB инструкции
 - [ ] 📱 S23 Ultra: офлайн, рестарт, обновяване със запазена история
 
@@ -97,7 +98,7 @@
 - [x] Wear OS модул `:wear` (Kotlin, Compose for Wear OS Material 3, Health Services, Data Layer, foreground service + Ongoing Activity), същият applicationId и подпис
 - [x] Локална кратка тренировка без телефон; резултатът чака потвърждение от телефона (Wear емулатор API 36)
 - [x] Kotlin тестове върху `packages/contracts/fixtures` (23: протокол, двигател, идемпотентност)
-- [ ] WearBridge на телефона (TurboModule): изпращане на плана, приемане на състоянието и резултата
+- [x] WearBridge на телефона (TurboModule + WearableListenerService): изпращане на плана, приемане на състоянието, един запис на резултата (Kotlin + Jest тестове; сдвояване на емулатори не е възможно – 📱)
 - [ ] 📱 15 мин. с изгасен екран, пауза от двете страни, 3 мин. без връзка, отказан пулс, двойно натискане
 
 ## Етап 8 · Здравни данни

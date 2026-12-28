@@ -30,6 +30,10 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    lint {
+        // Play services pull fragment 1.1.0; the watch only has a ComponentActivity, no FragmentActivity.
+        disable += ["InvalidFragmentVersionForActivityResult"]
+    }
     signingConfigs {
         debug {
             storeFile file('../app/debug.keystore')

@@ -6,7 +6,9 @@ import { version } from './package.json';
 import { androidBackupCrypto, androidFileExchange, androidPdfExporter } from './src/documents';
 import { openEncryptedStorage } from './src/storage';
 import { androidPlatform } from './src/platform';
+import { androidSessionEngine } from './src/sessionEngine';
 import { AndroidVideoSurface } from './src/video';
+import { androidWearBridge } from './src/wear';
 
 const deviceClock: Clock = {
   nowUtcMs: () => Date.now(),
@@ -43,6 +45,8 @@ export default function App() {
       repository={repository}
       clock={deviceClock}
       platform={androidPlatform}
+      engine={androidSessionEngine}
+      wear={androidWearBridge}
       video={AndroidVideoSurface}
       pdfExporter={androidPdfExporter}
       backupCrypto={androidBackupCrypto}

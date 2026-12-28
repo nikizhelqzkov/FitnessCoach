@@ -55,7 +55,7 @@ flowchart LR
 | `StorageAdapter` | SQLite + SQLCipher, ключ в Android Keystore | IndexedDB + WebCrypto (AES-GCM, неизвличаем ключ) | in-memory |
 | `Clock` | `SystemClock.elapsedRealtime` през `SessionEngine` | `performance.timeOrigin + performance.now()` | фиктивен |
 | `CuePlayer` | Android TextToSpeech (bg-BG), ToneGenerator, Vibrator | SpeechSynthesis, Web Audio | запис |
-| `SessionEngine` | foreground service тип `health`, известие, сигнали при изгасен екран | активен екран + Wake Lock API, без обещание за фон | — |
+| `SessionEngine` | foreground service тип `health` (ACTIVITY_RECOGNITION), монотонен планиращ на сигнали, известие с пауза/стоп | активен екран + Wake Lock API, без обещание за фон | Kotlin тестове на графика, Jest с фиктивен двигател |
 | `PdfExporter` | WebView + PrintManager → „Запази като PDF“ | `window.print()` | HTML snapshot |
 | `WearBridge` | Wear Data Layer (MessageClient/DataClient) | няма | протоколни фикстури |
 | `HealthStore` | Health Connect | няма | — |

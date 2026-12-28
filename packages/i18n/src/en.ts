@@ -59,6 +59,19 @@ export const en: DeepPartial<Dictionary> = {
     setOf: 'Set {{current}} of {{total}}',
     finished: 'Workout finished',
   },
+  engine: {
+    title: 'Workout',
+    refused: 'Without the "Physical activity" permission, cues only play while the screen is on. You can allow it in the app settings.',
+  },
+  watch: {
+    start: 'Start on the watch',
+    title: 'The workout runs on the watch',
+    waiting: 'Waiting for the watch…',
+    notReached: 'The watch did not receive the plan. Open FitnessCoach on the watch and try again.',
+    pending: 'The command is waiting for the watch to confirm.',
+    heartRate: 'Heart rate: {{bpm}}',
+    saving: 'Saving the result from the watch…',
+  },
   safety: {
     emergency: 'Stop immediately on chest pain, shortness of breath, fainting or dizziness. Call 112 for severe symptoms.',
     stopRule: 'Pain stops the exercise.',

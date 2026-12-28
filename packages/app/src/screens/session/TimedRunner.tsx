@@ -6,6 +6,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { ExerciseDemo } from '../../components/ExerciseDemo';
 import { Banner, Body, Button, Row, Screen } from '../../components/ui';
 import { cuePhrase, formatClock } from '../../domain/session';
+import { timedTimeline, type EngineStatus, type SessionEngine } from '../../domain/sessionEngine';
 import { useTicker } from '../../hooks';
 import { useI18n } from '../../i18n';
 import { useAppState } from '../../state';
@@ -17,11 +18,17 @@ export interface TimedOutcome {
   alarming: boolean;
 }
 
+function engineStatus(rt: TimedRuntime, now: number): EngineStatus {
+  return { running: rt.state === 'running', activeMs: progressTimed(rt, now).activeMs, at: now };
+}
+
 export function TimedRunner({
   steps,
   tone,
   rounds,
   initial,
+  engine,
+  notice,
   onSwap,
   onCheckpoint,
   onEnd,
@@ -31,6 +38,9 @@ export function TimedRunner({
   rounds?: number;
   /** A restored runtime (paused) and the steps as they were, including swaps. */
   initial?: { runtime: TimedRuntime; steps: TimedStep[] };
+  /** While set, the foreground service plays the cues and the screen stays silent. */
+  engine?: SessionEngine;
+  notice?: string;
   onSwap?: (steps: TimedStep[], stepIndex: number) => TimedStep[] | undefined;
   /** Called at start, at every step change and on every command (pause, resume, skip, swap). */
   onCheckpoint?: (runtime: TimedRuntime, steps: TimedStep[]) => void;
@@ -72,22 +82,46 @@ export function TimedRunner({
     checkpoint.current?.(rt, current);
   }, [rt, p.stepIndex, current]);
 
+  const rtRef = useRef(rt);
+  rtRef.current = rt;
+  useEffect(() => {
+    if (!engine) return;
+    const at = platform.monotonicNow();
+    engine.setTimeline(timedTimeline(current, tone, t, nameOf, lastStep.current), engineStatus(rtRef.current, at));
+  }, [engine, current, tone, t, nameOf, platform]);
+
+  useEffect(() => {
+    engine?.setStatus(engineStatus(rt, platform.monotonicNow()));
+  }, [engine, rt, platform]);
+
+  const stopRef = useRef<(alarming: boolean) => void>(() => undefined);
+  useEffect(() => {
+    if (!engine) return undefined;
+    return engine.onAction((a) => {
+      if (a.action === 'stop') stopRef.current(false);
+      else setRt((prev) => reduceTimed(prev, { type: a.action, at: a.at }));
+    });
+  }, [engine]);
+
   useEffect(() => {
     if (!running) return;
-    for (const cue of cuesBetween(durations, lastActive.current, p.activeMs)) {
+    const cues = engine ? [] : cuesBetween(durations, lastActive.current, p.activeMs);
+    for (const cue of cues) {
       if (cue.type === 'countdown') platform.beep('countdown');
       if (cue.type === 'finished') platform.beep('finish');
     }
     lastActive.current = p.activeMs;
     if (p.stepIndex !== lastStep.current && !p.finished) {
       lastStep.current = p.stepIndex;
-      platform.beep('start');
-      platform.vibrate(150);
-      platform.speak(cuePhrase(step, tone, t, nameOf));
+      if (!engine) {
+        platform.beep('start');
+        platform.vibrate(150);
+        platform.speak(cuePhrase(step, tone, t, nameOf));
+      }
     }
     if (p.finished && !ended.current) {
       ended.current = true;
-      platform.speak(cuePhrase(undefined, tone, t, nameOf));
+      if (!engine) platform.speak(cuePhrase(undefined, tone, t, nameOf));
       const done = reduceTimed(rt, { type: 'complete', at: now });
       setRt(done);
       onEnd({ runtime: done, steps: current, alarming: false });
@@ -101,6 +135,7 @@ export function TimedRunner({
     setRt(stopped);
     onEnd({ runtime: stopped, steps: current, alarming });
   };
+  stopRef.current = stop;
 
   const confirmStop = () =>
     Alert.alert(t('session.stop'), t('session.stopConfirm'), [
@@ -159,6 +194,7 @@ export function TimedRunner({
         <Button variant="danger" label={t('session.alarming')} onPress={alarming} />
       </Row>
       <Body muted>{t('session.keepAwake')}</Body>
+      {notice ? <Body muted>{notice}</Body> : null}
     </Screen>
   );
 }

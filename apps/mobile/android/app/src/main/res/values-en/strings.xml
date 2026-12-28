@@ -1,0 +1,4 @@
+<resources>
+    <string name="notification_channel">Active workout</string>
+    <string name="notification_title">Workout</string>
+</resources>
