@@ -92,8 +92,10 @@
 
 ## Етап 7 · Galaxy Watch6
 
-- [ ] Wear OS модул (Kotlin, Compose for Wear OS, Health Services, Data Layer)
-- [ ] Kotlin тестове върху `packages/contracts/fixtures`
+- [x] Wear OS модул `:wear` (Kotlin, Compose for Wear OS Material 3, Health Services, Data Layer, foreground service + Ongoing Activity), същият applicationId и подпис
+- [x] Локална кратка тренировка без телефон; резултатът чака потвърждение от телефона (Wear емулатор API 36)
+- [x] Kotlin тестове върху `packages/contracts/fixtures` (23: протокол, двигател, идемпотентност)
+- [ ] WearBridge на телефона (TurboModule): изпращане на плана, приемане на състоянието и резултата
 - [ ] 📱 15 мин. с изгасен екран, пауза от двете страни, 3 мин. без връзка, отказан пулс, двойно натискане
 
 ## Етап 8 · Здравни данни

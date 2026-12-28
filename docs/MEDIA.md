@@ -10,7 +10,7 @@
 | Стъпка | Команда | Резултат |
 |---|---|---|
 | Среда (веднъж) | `pnpm media:setup` | `tools/media/.venv` (Python 3.12, PyTorch, diffusers – фиксирани версии) |
-| Модел (веднъж, ~34 GB) | `pnpm media:download` | кеш на Hugging Face в `~/.cache/huggingface` |
+| Модел (веднъж, ~34 GB) | `pnpm media:download` | `tools/media/out/model/` – продължава след прекъсване, проверява SHA-256 |
 | Генериране | `pnpm media:generate` | `tools/media/out/raw/<id>.mp4` + `.json` (prompt, seed, модел); пропуска готовите |
 | Компресиране | `pnpm media:encode` | `packages/content/media/video/<id>.mp4` + `.jpg`, обновен `videos.json` (SHA-256) |
 | Преглед | `pnpm media:review` | галерия `tools/media/out/review.html` |

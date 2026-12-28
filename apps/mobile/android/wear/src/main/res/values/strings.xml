@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">FitnessCoach</string>
+    <string name="waiting_for_phone">Чака план от телефона</string>
+    <string name="demo_start">Кратка тренировка без телефон</string>
+    <string name="phone_plan">План от телефона</string>
+    <plurals name="step_count">
+        <item quantity="one">%d стъпка</item>
+        <item quantity="other">%d стъпки</item>
+    </plurals>
+    <string name="results_pending">Резултатът чака телефона</string>
+
+    <string name="demo_work">Работа</string>
+    <string name="demo_rest">Почивка</string>
+
+    <string name="start">Старт</string>
+    <string name="pause">Пауза</string>
+    <string name="resume">Продължи</string>
+    <string name="skip">Пропусни</string>
+    <string name="end">Край</string>
+    <string name="end_confirm">Да приключи ли тренировката?</string>
+    <string name="paused">На пауза</string>
+    <string name="next_step">Следва: %s</string>
+    <string name="last_step">Последна стъпка</string>
+    <string name="round_of">Кръг %1$d от %2$d</string>
+    <string name="set_of">Серия %1$d от %2$d</string>
+    <string name="rest">Почивка</string>
+    <string name="rest_extend">+30 s</string>
+    <string name="target_reps_range">Цел: %1$d–%2$d повт.</string>
+    <string name="target_reps">Цел: %d повт.</string>
+    <string name="last_load">Последно: %s кг</string>
+    <string name="reps_value">%d повт.</string>
+    <string name="minus_sign" translatable="false">−</string>
+    <string name="plus_sign" translatable="false">+</string>
+    <string name="reps_less">По-малко повторения</string>
+    <string name="reps_more">Повече повторения</string>
+    <string name="set_done">Серията е готова</string>
+    <string name="session_completed">Тренировката приключи</string>
+    <string name="session_stopped">Тренировката е спряна</string>
+    <string name="done">Готово</string>
+
+    <string name="heart_rate_bpm">Пулс: %d</string>
+    <string name="heart_rate_waiting">Пулс: измерване…</string>
+    <string name="heart_rate_no_permission">Пулс: няма разрешение</string>
+    <string name="heart_rate_unavailable">Пулс: недостъпен</string>
+
+    <string name="notification_channel">Тренировка</string>
+    <string name="notification_text">Тренировката върви</string>
+</resources>

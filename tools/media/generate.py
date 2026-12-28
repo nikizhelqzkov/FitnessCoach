@@ -42,8 +42,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def load_pipeline(model: str, device: str) -> WanPipeline:
-    vae = AutoencoderKLWan.from_pretrained(model, subfolder="vae", torch_dtype=torch.float32)
-    return WanPipeline.from_pretrained(model, vae=vae, torch_dtype=torch.bfloat16).to(device)
+    path = HERE / "out" / "model" / model.split("/")[-1]
+    if not (path / "model_index.json").exists():
+        raise SystemExit(f"model missing: run `pnpm media:download` first ({path})")
+    vae = AutoencoderKLWan.from_pretrained(path, subfolder="vae", torch_dtype=torch.float32)
+    return WanPipeline.from_pretrained(path, vae=vae, torch_dtype=torch.bfloat16).to(device)
 
 
 def main() -> None:

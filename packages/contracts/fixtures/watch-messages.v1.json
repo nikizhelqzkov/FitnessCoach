@@ -1,6 +1,27 @@
 [
   {
     "protocolVersion": 1,
+    "type": "plan",
+    "sessionId": "1d2c3b4a-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "seq": 1,
+    "mode": "mixed",
+    "steps": [
+      { "id": "warmup-1", "kind": "warmup", "title": "Загрявка", "durationMs": 300000 },
+      { "id": "work-1", "kind": "work", "title": "Клек", "durationMs": 20000 },
+      { "id": "rest-1", "kind": "rest", "title": "Почивка", "durationMs": 40000 },
+      {
+        "id": "set-1",
+        "kind": "set",
+        "title": "Гребане с дъмбел",
+        "targetRepMin": 8,
+        "targetRepMax": 12,
+        "lastLoadKg": 22.5,
+        "restTargetSec": 90
+      }
+    ]
+  },
+  {
+    "protocolVersion": 1,
     "type": "command",
     "sessionId": "1d2c3b4a-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
     "seq": 4,
@@ -19,5 +40,12 @@
     "pausedMs": 3000,
     "ackCommandId": "7c6b5a49-3827-4615-a5f4-e3d2c1b0a998",
     "heartRateBpm": 118
+  },
+  {
+    "protocolVersion": 1,
+    "type": "ack",
+    "sessionId": "1d2c3b4a-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "seq": 6,
+    "ackCommandId": "7c6b5a49-3827-4615-a5f4-e3d2c1b0a998"
   }
 ]
