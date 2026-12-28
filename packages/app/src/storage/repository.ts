@@ -11,6 +11,8 @@ export const MIGRATIONS: Record<Collection, Record<number, Migration>> = {
   sessions: {},
   measurements: {},
   food: {},
+  templates: {},
+  checkpoints: {},
 };
 
 export const CURRENT_VERSION: Record<Collection, number> = {
@@ -19,6 +21,8 @@ export const CURRENT_VERSION: Record<Collection, number> = {
   sessions: 1,
   measurements: 1,
   food: 1,
+  templates: 1,
+  checkpoints: 1,
 };
 
 export class StorageError extends Error {

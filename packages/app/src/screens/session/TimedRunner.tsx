@@ -21,23 +21,31 @@ export function TimedRunner({
   steps,
   tone,
   rounds,
+  initial,
   onSwap,
+  onCheckpoint,
   onEnd,
 }: Readonly<{
   steps: TimedStep[];
   tone: CommandTone;
   rounds?: number;
-  onSwap?: (stepIndex: number) => TimedStep[] | undefined;
+  /** A restored runtime (paused) and the steps as they were, including swaps. */
+  initial?: { runtime: TimedRuntime; steps: TimedStep[] };
+  onSwap?: (steps: TimedStep[], stepIndex: number) => TimedStep[] | undefined;
+  /** Called at start, at every step change and on every command (pause, resume, skip, swap). */
+  onCheckpoint?: (runtime: TimedRuntime, steps: TimedStep[]) => void;
   onEnd: (outcome: TimedOutcome) => void;
 }>) {
   const { t, locale } = useI18n();
   const { platform } = useAppState();
-  const [current, setCurrent] = useState(steps);
+  const [current, setCurrent] = useState(initial?.steps ?? steps);
   const durations = useMemo(() => current.map((s) => s.durationMs), [current]);
-  const [rt, setRt] = useState<TimedRuntime>(() => createTimedRuntime(durations));
+  const [rt, setRt] = useState<TimedRuntime>(() => initial?.runtime ?? createTimedRuntime(durations));
   const lastActive = useRef(0);
   const lastStep = useRef(-1);
   const ended = useRef(false);
+  const checkpoint = useRef(onCheckpoint);
+  checkpoint.current = onCheckpoint;
   const nameOf = useCallback((id: string) => {
     const c = getExercise(id);
     return c ? localize(c.name, locale) : id;
@@ -59,6 +67,10 @@ export function TimedRunner({
     setRt((prev) => reduceTimed(prev, { type: 'start', at: platform.monotonicNow() }));
     return () => platform.keepAwake(false);
   }, [platform]);
+
+  useEffect(() => {
+    checkpoint.current?.(rt, current);
+  }, [rt, p.stepIndex, current]);
 
   useEffect(() => {
     if (!running) return;
@@ -111,6 +123,7 @@ export function TimedRunner({
         {formatClock(p.stepRemainingMs)}
       </Text>
       {rt.state === 'paused' && <Banner>{t('session.paused')}</Banner>}
+      {rt.state === 'paused' && initial && rt.seq === initial.runtime.seq && <Body muted>{t('session.resumePaused')}</Body>}
       {card && (
         <View style={styles.figure}>
           <ExerciseDemo card={card} size={200} animated={running && isWork} />
@@ -135,7 +148,7 @@ export function TimedRunner({
             variant="secondary"
             label={t('session.swap')}
             onPress={() => {
-              const swapped = onSwap(p.stepIndex);
+              const swapped = onSwap(current, p.stepIndex);
               if (swapped) setCurrent(swapped);
             }}
           />

@@ -1,7 +1,7 @@
-import type { ExerciseCategory, Goal, TemplateCode, TrainedPattern, WeightExperience, WorkSeconds } from '@fc/contracts';
+import type { Equipment, ExerciseCategory, Goal, TemplateCode, TrainedPattern, WeightExperience, WorkSeconds } from '@fc/contracts';
 
 /** Bump whenever a rule below changes; stored in every plan and adaptation decision. */
-export const RULES_VERSION = 'rules-2026.12.27.1';
+export const RULES_VERSION = 'rules-2026.12.28.1';
 
 export const WORK_STEPS: readonly WorkSeconds[] = [20, 25, 30];
 export const INTERVAL_SLOT_MS = 60_000;
@@ -123,3 +123,47 @@ export function strengthCooldownSec(minutes: number): number {
 
 export const MAX_LOAD_STEP_RATIO = 0.15;
 export const RECOVERY_MAX_MINUTES = 20;
+
+/** Session lengths offered in the questionnaire and in "Промени днес". */
+export const SESSION_MINUTE_CHOICES: readonly number[] = [15, 30, 45, 60];
+
+export const FREE_ROUND_CHOICES: readonly number[] = [1, 2, 3, 4, 5, 6];
+export const FREE_SET_CHOICES: readonly number[] = [1, 2, 3, 4, 5];
+export const FREE_REP_CHOICES: readonly number[] = [5, 6, 8, 10, 12, 15, 20];
+export const FREE_STRENGTH_REST_SEC = 90;
+/** Free workouts always get the short warm-up and cool-down of a 15-minute session. */
+export const FREE_FRAME_MINUTES = 15;
+
+/**
+ * How the person describes available loads: `list` = every weight they own (dumbbells "2, 4, 6"),
+ * `increment` = the smallest step on a stack or bar (one value). Profile keys are equipment ids.
+ */
+export type LoadStepKind = 'list' | 'increment';
+
+export interface LoadStepGroup {
+  id: 'dumbbells' | 'kettlebell' | 'barbell' | 'machines';
+  kind: LoadStepKind;
+  equipment: readonly Equipment[];
+}
+
+// Assisted pull-up machines are left out: more assistance means less load.
+export const LOAD_STEP_GROUPS: readonly LoadStepGroup[] = [
+  { id: 'dumbbells', kind: 'list', equipment: ['dumbbells'] },
+  { id: 'kettlebell', kind: 'list', equipment: ['kettlebell'] },
+  { id: 'barbell', kind: 'increment', equipment: ['barbell'] },
+  {
+    id: 'machines',
+    kind: 'increment',
+    equipment: [
+      'cable_station',
+      'machine_leg_press',
+      'machine_chest_press',
+      'machine_incline_press',
+      'machine_seated_row',
+      'machine_lat_pulldown',
+      'machine_leg_curl',
+      'machine_leg_extension',
+      'machine_shoulder_press',
+    ],
+  },
+];

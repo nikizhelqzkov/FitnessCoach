@@ -1,10 +1,12 @@
 import type { AdaptationDecision, Plan, Profile, SessionRecord, SetSessionStep } from '@fc/contracts';
 import { CATALOG } from '@fc/content';
 import {
+  availableLoadsFor,
   decideIntervalAdaptation,
   decideLoadProgression,
   harderVariantChecker,
   performancesFrom,
+  RULES_VERSION,
   summarizeIntervalSession,
 } from '@fc/planner';
 
@@ -22,6 +24,7 @@ const PRIORITY: Record<AdaptationDecision['action'], number> = {
 
 /**
  * One decision after a session: safety first, then step-backs, then at most ONE proposed increase.
+ * Free workouts follow the person's own targets, so they neither trigger nor feed plan adaptation.
  */
 export function decideAfterSession(args: {
   record: SessionRecord;
@@ -31,8 +34,9 @@ export function decideAfterSession(args: {
   today: string;
 }): Proposal {
   const { record, plan } = args;
+  if (record.template === 'FREE') return { rulesVersion: RULES_VERSION, action: 'keep', reasonCode: 'free_session', requiresConfirmation: false };
   const all = [...args.history.filter((h) => h.sessionId !== record.sessionId), record].filter(
-    (r) => r.state === 'completed' || r.state === 'stopped',
+    (r) => (r.state === 'completed' || r.state === 'stopped') && r.template !== 'FREE',
   );
   if (record.mode === 'intervals') {
     const sameTemplate = all.filter((r) => r.mode === 'intervals' && r.template === record.template).map(summarizeIntervalSession);
@@ -48,10 +52,10 @@ export function decideAfterSession(args: {
   ];
   const decisions = exercises.map((id) => {
     const perfs = performancesFrom(all, id);
-    const equipment = perfs.at(-1)?.equipment;
-    const steps = equipment ? args.profile.loadSteps[equipment] : undefined;
+    const last = perfs.at(-1);
+    const steps = availableLoadsFor(args.profile.loadSteps, last?.equipment, last?.loadKg);
     return decideLoadProgression({ performances: perfs, ...(steps ? { availableLoads: steps } : {}) });
   });
   decisions.sort((a, b) => PRIORITY[a.action] - PRIORITY[b.action]);
-  return decisions[0] ?? { rulesVersion: '', action: 'keep', reasonCode: 'no_history', requiresConfirmation: false };
+  return decisions[0] ?? { rulesVersion: RULES_VERSION, action: 'keep', reasonCode: 'no_history', requiresConfirmation: false };
 }

@@ -1,10 +1,10 @@
 import {
-  localize,
+  type CheckpointPhase,
   type Discomfort,
   type Feedback,
   type PlanDay,
   type Readiness,
-  type SessionRecord,
+  type SessionCheckpoint,
   type SetStep,
   type StopReason,
   type Technique,
@@ -14,35 +14,41 @@ import {
 import { CATALOG, getExercise } from '@fc/content';
 import {
   buildWorkoutForDay,
-  createSessionRecord,
-  createStrengthRuntime,
   DEFAULT_OPTIONS,
-  finalizeStrengthSession,
-  finalizeTimedSession,
-  lastLoadsFrom,
+  effectiveLoads,
   progressTimed,
   readinessAction,
-  reduceStrength,
-  strengthElapsed,
+  type ClockAnchor,
+  type StrengthRuntime,
+  type TimedRuntime,
 } from '@fc/planner';
 import React, { useEffect, useRef, useState } from 'react';
+import { Alert } from 'react-native';
 import { ChoiceList, Chips } from '../../components/forms';
 import { Banner, Body, Button, Card, Heading, Row, Screen, Title } from '../../components/ui';
 import { decideAfterSession, type Proposal } from '../../domain/adaptation';
 import { newId } from '../../domain/ids';
-import { elapsedWorkCount, timedSteps } from '../../domain/session';
+import { endSummary, finishLive, recordBase, restoreLive, startLive, toCheckpoint, type LiveSession, type SessionContext } from '../../domain/liveSession';
+import { timedSteps } from '../../domain/session';
 import { useI18n } from '../../i18n';
 import { useAppState } from '../../state';
+import { ProposalCard } from './ProposalCard';
 import { StrengthRunner, type StrengthOutcome } from './StrengthRunner';
 import { TimedRunner, type TimedOutcome } from './TimedRunner';
+
+/** Where a session comes from: today's plan, a free workout, or a checkpoint left by a killed process. */
+export type SessionSource =
+  | { kind: 'plan'; day: PlanDay }
+  | { kind: 'free'; workout: Workout }
+  | { kind: 'resume'; checkpoint: SessionCheckpoint };
 
 type Phase =
   | { kind: 'readiness' }
   | { kind: 'warmup' }
   | { kind: 'sets' }
   | { kind: 'cooldown' }
-  | { kind: 'feedback'; record: SessionRecord; workElapsed: number; alarming: boolean }
-  | { kind: 'done'; proposal: Proposal; applied: boolean };
+  | { kind: 'feedback'; stopped: boolean; workElapsed: number }
+  | { kind: 'done'; proposal?: Proposal; applied: boolean };
 
 function swapToEasier(steps: TimedStep[], index: number): TimedStep[] | undefined {
   const id = steps[index]?.exerciseId;
@@ -135,16 +141,26 @@ function FeedbackForm({
   );
 }
 
-export function SessionFlow({ day, onClose }: Readonly<{ day: PlanDay; onClose: () => void }>) {
-  const { t, locale } = useI18n();
-  const { profile, plan, platform, clock, sessions, saveSession, applyProposal, today } = useAppState();
-  const [phase, setPhase] = useState<Phase>({ kind: 'readiness' });
-  const [workout, setWorkout] = useState<Workout | undefined>(day.workout);
-  const [readiness, setReadiness] = useState<Readiness>();
-  const startUtc = useRef(0);
-  const startMono = useRef(0);
-  const timedOutcome = useRef<TimedOutcome>(undefined);
-  const strengthOutcome = useRef<StrengthOutcome>(undefined);
+interface FlowStart {
+  workout?: Workout;
+  planDate?: string;
+  readiness?: Readiness;
+  live?: LiveSession;
+  phase: Phase;
+}
+
+function startFrom(source: SessionSource, now: ClockAnchor): FlowStart {
+  if (source.kind === 'free') return { workout: source.workout, phase: { kind: 'readiness' } };
+  if (source.kind === 'plan') return { ...(source.day.workout ? { workout: source.day.workout } : {}), planDate: source.day.date, phase: { kind: 'readiness' } };
+  const r = restoreLive(source.checkpoint, now);
+  const phase: Phase = r.phase === 'feedback' ? { kind: 'feedback', ...endSummary(r.live, r.workout, now.mono) } : { kind: r.phase };
+  return { workout: r.workout, live: r.live, phase, ...(r.planDate ? { planDate: r.planDate } : {}), ...(r.readiness ? { readiness: r.readiness } : {}) };
+}
+
+const isOver = (state: TimedRuntime['state']) => state === 'ready' || state === 'completed' || state === 'stopped';
+
+function useVoiceAvailable(): boolean {
+  const { platform } = useAppState();
   const [voice, setVoice] = useState(true);
   useEffect(() => {
     let alive = true;
@@ -156,204 +172,255 @@ export function SessionFlow({ day, onClose }: Readonly<{ day: PlanDay; onClose: 
       alive = false;
     };
   }, [platform]);
-  if (!profile || !plan || !workout) return null;
+  return voice;
+}
+
+function ReadinessStep({
+  readiness,
+  onChange,
+  onBegin,
+  onClose,
+}: Readonly<{ readiness?: Readiness; onChange: (r: Readiness) => void; onBegin: (light: boolean) => void; onClose: () => void }>) {
+  const { t } = useI18n();
+  const voice = useVoiceAvailable();
+  const action = readiness ? readinessAction(readiness) : undefined;
+  return (
+    <Screen underHeader>
+      <Title>{t('readiness.question')}</Title>
+      {!voice && <Banner>{t('cues.noVoice')}</Banner>}
+      <ChoiceList
+        options={(['normal', 'tired', 'pain', 'unwell'] as const).map((v) => ({ value: v, label: t(`readiness.${v}`) }))}
+        selected={readiness ? [readiness] : []}
+        onToggle={onChange}
+      />
+      {action?.action === 'proceed' && <Button label={t('session.start')} onPress={() => onBegin(false)} />}
+      {action?.action === 'offer_easier' && (
+        <>
+          <Body>{t('readiness.offerEasier')}</Body>
+          <Row>
+            <Button label={t('screens.session.easier')} onPress={() => onBegin(true)} />
+            <Button variant="secondary" label={t('screens.session.rest')} onPress={onClose} />
+          </Row>
+        </>
+      )}
+      {action?.action === 'suggest_rest' && (
+        <>
+          <Banner>{t('readiness.suggestRest')}</Banner>
+          <Button variant="secondary" label={t('screens.session.rest')} onPress={onClose} />
+        </>
+      )}
+      {action?.action === 'stop' && (
+        <>
+          <Banner>{t('readiness.stop')}</Banner>
+          <Body muted>{t('safety.emergency')}</Body>
+          <Button variant="secondary" label={t('common.back')} onPress={onClose} />
+        </>
+      )}
+    </Screen>
+  );
+}
+
+/**
+ * Runs one session. The live state is mirrored to a checkpoint at start, on every step/set change
+ * and on pause/resume, so a killed process can continue or save what was done.
+ */
+export function SessionFlow({ source, onClose }: Readonly<{ source: SessionSource; onClose: () => void }>) {
+  const { t } = useI18n();
+  const app = useAppState();
+  const { profile, plan, platform, clock, sessions } = app;
+  const anchor = (): ClockAnchor => ({ mono: platform.monotonicNow(), utcMs: clock.nowUtcMs() });
+  const [start] = useState(() => startFrom(source, anchor()));
+  const [phase, setPhase] = useState<Phase>(start.phase);
+  const [workout, setWorkout] = useState<Workout | undefined>(start.workout);
+  const [readiness, setReadiness] = useState<Readiness | undefined>(start.readiness);
+  const live = useRef<LiveSession | undefined>(start.live);
+  // Runtimes from a checkpoint seed only the first runner of their kind after a restore.
+  const restored = useRef({ timed: start.live?.timed, strength: start.live?.strength });
+  const closed = useRef(false);
+  const warned = useRef(false);
+  if (!profile || !workout) return null;
   const tone = profile.commandTone;
 
-  const begin = (w: Workout) => {
+  const context = (w: Workout): SessionContext => ({
+    profileId: profile.id,
+    timezone: clock.timezone(),
+    workout: w,
+    ...(start.planDate ? { planDate: start.planDate } : {}),
+    ...(readiness ? { readiness } : {}),
+  });
+
+  const persist = (cpPhase: CheckpointPhase) => {
+    const l = live.current;
+    if (closed.current || !l) return;
+    app.saveCheckpoint(toCheckpoint(l, context(workout), cpPhase, anchor())).catch(() => {
+      if (warned.current) return;
+      warned.current = true;
+      Alert.alert(t('session.checkpointFailed'));
+    });
+  };
+
+  const begin = (light: boolean) => {
+    const w = (light && lightVariant()) || workout;
     setWorkout(w);
-    startUtc.current = clock.nowUtcMs();
-    startMono.current = platform.monotonicNow();
+    live.current = startLive(newId(), anchor());
     setPhase(w.mode === 'strength' ? { kind: 'warmup' } : { kind: 'sets' });
   };
 
-  const lightWorkout = (): Workout | undefined => {
+  const lightVariant = (): Workout | undefined => {
+    if (source.kind !== 'plan' || !plan) return undefined;
+    const day = source.day;
     const res = buildWorkoutForDay({ ...day, intensity: 'light' }, profile, CATALOG, plan.progression, `${plan.seed}:${day.date}:light`, {
       ...DEFAULT_OPTIONS,
-      lastLoads: lastLoadsFrom(sessions),
+      lastLoads: effectiveLoads(plan, sessions),
     });
     return res.ok ? res.workout : undefined;
   };
 
-  const baseRecord = (w: Workout) => ({
-    ...createSessionRecord({
-      sessionId: newId(),
-      profileId: profile.id,
-      workout: w,
-      timezone: clock.timezone(),
-      sourceDevice: 'phone',
-      nowUtcMs: startUtc.current,
-      plan: { id: plan.id, revision: plan.revision, date: day.date },
-      versionOf: (id) => getExercise(id)?.version ?? 1,
-    }),
-    ...(readiness ? { readiness } : {}),
-  });
+  const toFeedback = () => {
+    const l = live.current;
+    if (!l) return;
+    setPhase({ kind: 'feedback', ...endSummary(l, workout, platform.monotonicNow()) });
+    persist('feedback');
+  };
 
-  const onTimedEnd = (o: TimedOutcome) => {
-    const w = { ...workout, steps: o.steps };
-    const record = baseRecord(w);
-    const p = progressTimed(o.runtime, platform.monotonicNow());
-    setPhase({
-      kind: 'feedback',
-      record: { ...record, steps: record.steps, state: o.runtime.state === 'completed' ? 'completed' : 'stopped' },
-      workElapsed: elapsedWorkCount(o.steps, p.activeMs),
-      alarming: o.alarming,
-    });
-    timedOutcome.current = o;
+  const endStrength = () => {
+    if (live.current) live.current = { ...live.current, endedMono: platform.monotonicNow() };
+    toFeedback();
+  };
+
+  const timedCheckpoint = (cpPhase: CheckpointPhase) => (runtime: TimedRuntime, steps: TimedStep[]) => {
+    if (!live.current || isOver(runtime.state)) return;
+    live.current = { ...live.current, timed: { runtime, steps } };
+    persist(cpPhase);
+  };
+
+  const onIntervalsEnd = (o: TimedOutcome) => {
+    if (live.current) live.current = { ...live.current, timed: { runtime: o.runtime, steps: o.steps }, alarming: o.alarming };
+    restored.current.timed = undefined;
+    toFeedback();
+  };
+
+  const onFrameEnd = (o: TimedOutcome) => {
+    const l = live.current;
+    if (!l) return;
+    const { timed: _finished, ...rest } = l;
+    live.current = { ...rest, auxPausedMs: l.auxPausedMs + progressTimed(o.runtime, platform.monotonicNow()).pausedMs, alarming: l.alarming || o.alarming };
+    restored.current.timed = undefined;
+    if (phase.kind === 'warmup' && o.runtime.state === 'completed' && !o.alarming) {
+      setPhase({ kind: 'sets' });
+      persist('sets');
+    } else endStrength();
+  };
+
+  const strengthCheckpoint = (runtime: StrengthRuntime, sets: SetStep[]) => {
+    if (!live.current || isOver(runtime.state)) return;
+    live.current = { ...live.current, strength: { runtime, sets } };
+    persist('sets');
   };
 
   const onStrengthEnd = (o: StrengthOutcome) => {
-    strengthOutcome.current = o;
-    if (o.runtime.state === 'completed' && !o.alarming) setPhase({ kind: 'cooldown' });
-    else finishStrength();
-  };
-
-  const finishStrength = () => {
-    const o = strengthOutcome.current;
-    const record = baseRecord(workout);
-    setPhase({
-      kind: 'feedback',
-      record: { ...record, state: o?.runtime.state === 'completed' ? 'completed' : 'stopped' },
-      workElapsed: 0,
-      alarming: o?.alarming ?? false,
-    });
+    const l = live.current;
+    if (l) live.current = { ...l, strength: { runtime: o.runtime, sets: o.sets }, alarming: l.alarming || o.alarming };
+    restored.current.strength = undefined;
+    if (o.runtime.state === 'completed' && !o.alarming) {
+      setPhase({ kind: 'cooldown' });
+      persist('cooldown');
+    } else endStrength();
   };
 
   const save = async (feedback: Feedback, confirmedWork: number | undefined) => {
-    if (phase.kind !== 'feedback') return;
-    const nowUtc = clock.nowUtcMs();
-    const nowMono = platform.monotonicNow();
-    let record: SessionRecord;
-    if (timedOutcome.current) {
-      record = finalizeTimedSession(phase.record, timedOutcome.current.runtime, nowMono, nowUtc, startUtc.current, {
-        ...(confirmedWork !== undefined ? { confirmedWorkCount: confirmedWork } : {}),
-      }, feedback);
-    } else {
-      const o = strengthOutcome.current;
-      const setIds = workout.steps.filter((s) => s.type === 'set').map((s) => s.id);
-      const rt = o?.runtime ?? reduceStrength(createStrengthRuntime(setIds), { type: 'stop', at: nowMono });
-      const extra = (o?.sets ?? []).filter((s) => !phase.record.steps.some((r) => r.id === s.id));
-      const extraSteps = baseRecord({ ...workout, steps: extra }).steps;
-      const paused = strengthElapsed(rt, nowMono).pausedMs;
-      record = finalizeStrengthSession(
-        phase.record,
-        rt,
-        { elapsedMs: nowMono - startMono.current, pausedMs: paused },
-        nowUtc,
-        startUtc.current,
-        extraSteps,
-        feedback,
-      );
+    const l = live.current;
+    if (!l) return;
+    const record = finishLive({
+      live: l,
+      workout,
+      base: recordBase(l, context(workout), plan),
+      now: anchor(),
+      feedback,
+      ...(confirmedWork === undefined ? {} : { confirmedWork }),
+    });
+    await app.saveSession(record);
+    closed.current = true;
+    await app.clearCheckpoint();
+    if (record.template === 'FREE' || !plan) {
+      setPhase({ kind: 'done', applied: false });
+      return;
     }
-    await saveSession(record);
-    const proposal = decideAfterSession({ record, history: sessions, plan, profile, today: today() });
+    const proposal = decideAfterSession({ record, history: sessions, plan, profile, today: app.today() });
     const automatic = (proposal.action === 'step_back' || proposal.action === 'easy_return') && proposal.change !== undefined;
-    if (automatic) await applyProposal(proposal);
+    if (automatic) await app.applyProposal(proposal);
     setPhase({ kind: 'done', proposal, applied: automatic });
   };
 
   switch (phase.kind) {
-    case 'readiness': {
-      const action = readiness ? readinessAction(readiness) : undefined;
-      return (
-        <Screen underHeader>
-          <Title>{t('readiness.question')}</Title>
-          {!voice && <Banner>{t('cues.noVoice')}</Banner>}
-          <ChoiceList
-            options={(['normal', 'tired', 'pain', 'unwell'] as const).map((v) => ({ value: v, label: t(`readiness.${v}`) }))}
-            selected={readiness ? [readiness] : []}
-            onToggle={setReadiness}
-          />
-          {action?.action === 'proceed' && <Button label={t('session.start')} onPress={() => begin(workout)} />}
-          {action?.action === 'offer_easier' && (
-            <>
-              <Body>{t('readiness.offerEasier')}</Body>
-              <Row>
-                <Button label={t('screens.session.easier')} onPress={() => begin(lightWorkout() ?? workout)} />
-                <Button variant="secondary" label={t('screens.session.rest')} onPress={onClose} />
-              </Row>
-            </>
-          )}
-          {action?.action === 'suggest_rest' && (
-            <>
-              <Banner>{t('readiness.suggestRest')}</Banner>
-              <Button variant="secondary" label={t('screens.session.rest')} onPress={onClose} />
-            </>
-          )}
-          {action?.action === 'stop' && (
-            <>
-              <Banner>{t('readiness.stop')}</Banner>
-              <Body muted>{t('safety.emergency')}</Body>
-              <Button variant="secondary" label={t('common.back')} onPress={onClose} />
-            </>
-          )}
-        </Screen>
-      );
-    }
+    case 'readiness':
+      return <ReadinessStep {...(readiness ? { readiness } : {})} onChange={setReadiness} onBegin={begin} onClose={onClose} />;
     case 'warmup':
     case 'cooldown': {
       const all = timedSteps(workout);
       const firstSet = workout.steps.findIndex((s) => s.type === 'set');
       const part = phase.kind === 'warmup' ? all.filter((s) => workout.steps.indexOf(s) < firstSet) : all.filter((s) => workout.steps.indexOf(s) > firstSet);
+      const initial = restored.current.timed;
       return (
         <TimedRunner
           key={phase.kind}
           steps={part}
           tone={tone}
-          onEnd={(o) => {
-            if (phase.kind === 'warmup' && o.runtime.state === 'completed') setPhase({ kind: 'sets' });
-            else finishStrength();
-          }}
+          {...(initial ? { initial } : {})}
+          onCheckpoint={timedCheckpoint(phase.kind)}
+          onEnd={onFrameEnd}
         />
       );
     }
     case 'sets': {
       if (workout.mode === 'strength') {
-        return <StrengthRunner sets={workout.steps.filter((s): s is SetStep => s.type === 'set')} tone={tone} onEnd={onStrengthEnd} />;
+        const initial = restored.current.strength;
+        return (
+          <StrengthRunner
+            sets={workout.steps.filter((s): s is SetStep => s.type === 'set')}
+            tone={tone}
+            {...(initial ? { initial } : {})}
+            onCheckpoint={strengthCheckpoint}
+            onEnd={onStrengthEnd}
+          />
+        );
       }
       const roundsProp = workout.intervals ? { rounds: workout.intervals.rounds } : {};
+      const initial = restored.current.timed;
       return (
         <TimedRunner
           steps={timedSteps(workout)}
           tone={tone}
           {...roundsProp}
-          onSwap={(i) => swapToEasier(timedSteps(workout), i)}
-          onEnd={onTimedEnd}
+          {...(initial ? { initial } : {})}
+          onSwap={swapToEasier}
+          onCheckpoint={timedCheckpoint('sets')}
+          onEnd={onIntervalsEnd}
         />
       );
     }
     case 'feedback':
       return (
         <FeedbackForm
-          stopped={phase.record.state === 'stopped'}
-          alarming={phase.alarming}
+          stopped={phase.stopped}
+          alarming={live.current?.alarming ?? false}
           workElapsed={phase.workElapsed}
           onSave={(f, c) => void save(f, c)}
         />
       );
     case 'done': {
       const p = phase.proposal;
-      const patternLabel = p.change?.kind === 'level' ? t(`patterns.${p.change.pattern}`) : '';
       return (
         <Screen underHeader>
           <Title>{t('feedback.saved')}</Title>
-          <Card>
-            <Heading>{t('feedback.proposal')}</Heading>
-            <Body>{t(`reasons.${p.reasonCode}`)}</Body>
-            {p.change?.kind === 'work_rest' && <Body>{`${p.change.fromWorkSec}/${60 - p.change.fromWorkSec} → ${p.change.toWorkSec}/${60 - p.change.toWorkSec}`}</Body>}
-            {p.change?.kind === 'level' && <Body>{`${patternLabel}: ${p.change.fromLevel} → ${p.change.toLevel}`}</Body>}
-            {p.change?.kind === 'load' && (
-              <Body>{`${localize(getExercise(p.change.exerciseId)?.name ?? { bg: p.change.exerciseId }, locale)}: ${p.change.fromKg} → ${p.change.toKg} kg`}</Body>
-            )}
-            {p.requiresConfirmation && !phase.applied && (
-              <Row>
-                <Button
-                  label={t('feedback.accept')}
-                  onPress={() => void applyProposal(p).then(() => setPhase({ kind: 'done', proposal: p, applied: true }))}
-                />
-                <Button variant="secondary" label={t('feedback.decline')} onPress={onClose} />
-              </Row>
-            )}
-          </Card>
+          {p && (
+            <ProposalCard
+              proposal={p}
+              applied={phase.applied}
+              onAccept={() => void app.applyProposal(p).then(() => setPhase({ kind: 'done', proposal: p, applied: true }))}
+              onDecline={onClose}
+            />
+          )}
           <Button label={t('common.continue')} onPress={onClose} />
         </Screen>
       );

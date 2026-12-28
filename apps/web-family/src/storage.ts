@@ -2,7 +2,7 @@ import { COLLECTIONS, type Collection, type RawRecord, type StorageAdapter } fro
 
 const DB_NAME = 'fitnesscoach';
 // Bump when COLLECTIONS grows so onupgradeneeded creates the new stores.
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const KEY_STORE = 'keys';
 const KEY_ID = 'records';
 const PROFILE_INDEX = 'byProfile';

@@ -9,18 +9,21 @@ import {
   type Plan,
   type Profile,
   type SessionRecord,
+  type WorkoutTemplate,
 } from '@fc/contracts';
 import { z } from 'zod';
 import type { BackupCrypto } from '../ports';
 import { decodeEntity, StorageError, type Repository } from '../storage/repository';
 import type { Collection, EntityOf } from '../storage/types';
 
+/** Everything worth keeping. The unfinished-session checkpoint is left out: its clock anchors mean nothing on another device. */
 export interface BackupData {
   profile: Profile;
   plans: Plan[];
   sessions: SessionRecord[];
   measurements: Measurement[];
   food: FoodEntry[];
+  templates: WorkoutTemplate[];
 }
 
 export interface BackupMeta {
@@ -61,6 +64,7 @@ export async function readBackupData(repository: Repository): Promise<BackupData
     sessions: await repository.list('sessions', profile.id),
     measurements: await repository.list('measurements', profile.id),
     food: await repository.list('food', profile.id),
+    templates: await repository.list('templates', profile.id),
   };
 }
 
@@ -82,6 +86,7 @@ const BackupWire = z.object({
   sessions: z.array(VersionedRecord),
   measurements: z.array(VersionedRecord),
   food: z.array(VersionedRecord),
+  templates: z.array(VersionedRecord).default([]),
 });
 
 function decode<C extends Collection>(c: C, record: VersionedRecord): EntityOf<C> {
@@ -104,8 +109,9 @@ export function parseBackup(input: unknown): BackupPayload {
       sessions: w.sessions.map((r) => decode('sessions', r)),
       measurements: w.measurements.map((r) => decode('measurements', r)),
       food: w.food.map((r) => decode('food', r)),
+      templates: w.templates.map((r) => decode('templates', r)),
     };
-    const owned = [...payload.plans, ...payload.sessions, ...payload.measurements, ...payload.food];
+    const owned = [...payload.plans, ...payload.sessions, ...payload.measurements, ...payload.food, ...payload.templates];
     if (owned.some((r) => r.profileId !== payload.profile.id)) throw new BackupFormatError();
     return payload;
   } catch (error) {
@@ -120,6 +126,7 @@ async function writeAll(repository: Repository, data: BackupData): Promise<void>
   for (const session of data.sessions) await repository.save('sessions', session);
   for (const m of data.measurements) await repository.save('measurements', m);
   for (const f of data.food) await repository.save('food', f);
+  for (const t of data.templates) await repository.save('templates', t);
 }
 
 /** Replaces all local data with the backup; puts the previous data back if writing fails. */

@@ -11,7 +11,7 @@ import {
   type ScheduleDay,
   type Tracking,
 } from '@fc/contracts';
-import { isAggressiveWeightGoal, suggestStyle } from '@fc/planner';
+import { isAggressiveWeightGoal, SESSION_MINUTE_CHOICES, suggestStyle } from '@fc/planner';
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ChoiceList, NumberField, Toggle, type Option } from '../components/forms';
@@ -29,7 +29,7 @@ const HOME_EQUIPMENT: Equipment[] = [
   'wall', 'chair', 'mat', 'pullup_bar', 'bands', 'band_anchor', 'dumbbells', 'kettlebell', 'bench', 'stationary_bike', 'treadmill',
 ];
 const LOCATION_KINDS: LocationKind[] = ['home', 'outdoor', 'gym'];
-const MINUTES = [15, 30, 45, 60];
+const MINUTES = SESSION_MINUTE_CHOICES;
 
 const toggleIn = <V,>(list: readonly V[], v: V): V[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 

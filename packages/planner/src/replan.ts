@@ -42,6 +42,13 @@ export function applyDecision(args: {
   return replan({ ...args, plan: { ...plan, progression } });
 }
 
+/** Loads for new workouts: history, overridden by loads the person confirmed in an adaptation. */
+export function effectiveLoads(plan: Plan, history: readonly SessionRecord[]): Map<string, number> {
+  const loads = lastLoadsFrom(history);
+  for (const [k, v] of Object.entries(plan.progression.loads ?? {})) loads.set(k, v);
+  return loads;
+}
+
 export function replan(args: {
   plan: Plan;
   profile: Profile;
@@ -49,8 +56,7 @@ export function replan(args: {
   fromDate: string;
   history: readonly SessionRecord[];
 }): Plan {
-  const lastLoads = lastLoadsFrom(args.history);
-  for (const [k, v] of Object.entries(args.plan.progression.loads ?? {})) lastLoads.set(k, v);
+  const lastLoads = effectiveLoads(args.plan, args.history);
   const { plan } = concretizeUpcoming(
     { ...args.plan, revision: args.plan.revision + 1 },
     args.profile,

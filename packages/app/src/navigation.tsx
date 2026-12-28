@@ -1,19 +1,23 @@
+import type { Workout } from '@fc/contracts';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer, type NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { draftFromProfile, emptyDraft } from './domain/onboarding';
 import { useI18n } from './i18n';
 import { ExerciseDetailScreen, ExerciseLibraryScreen } from './screens/ExerciseScreens';
+import { FreeWorkoutScreen } from './screens/FreeWorkoutScreen';
 import { ProfileScreen, ProgressScreen, WelcomeScreen } from './screens/HomeScreens';
 import { OnboardingScreen } from './screens/OnboardingScreen';
 import { PlanOverviewScreen, ResultScreen, TodayPlanScreen } from './screens/PlanScreens';
-import { SessionFlow } from './screens/session/SessionFlow';
+import { SessionDetailsScreen } from './screens/SessionDetailsScreen';
+import { SessionFlow, type SessionSource } from './screens/session/SessionFlow';
 import { useAppState } from './state';
 import { colors, type } from './theme';
 
 type TabParams = { Today: undefined; Plan: undefined; Progress: undefined; Profile: undefined };
+type SessionParams = { date: string } | { resume: true } | { workout: Workout };
 export type RootParams = {
   Welcome: undefined;
   Tabs: NavigatorScreenParams<TabParams> | undefined;
@@ -21,11 +25,25 @@ export type RootParams = {
   Result: { status: 'ok' | 'blocked' | 'impossible'; reasonCodes: string[] };
   Library: undefined;
   Exercise: { id: string };
-  Session: { date: string };
+  Session: SessionParams;
+  Free: undefined;
+  SessionDetails: { sessionId: string };
 };
 
 const Tab = createBottomTabNavigator<TabParams>();
 const Stack = createNativeStackNavigator<RootParams>();
+
+/** The source is fixed when the screen opens; later state changes (e.g. the checkpoint being cleared) do not swap it. */
+function SessionRoute({ params, onClose }: Readonly<{ params: SessionParams; onClose: () => void }>) {
+  const { plan, checkpoint } = useAppState();
+  const [source] = useState<SessionSource | undefined>(() => {
+    if ('resume' in params) return checkpoint && { kind: 'resume', checkpoint };
+    if ('workout' in params) return { kind: 'free', workout: params.workout };
+    const day = plan?.days.find((d) => d.date === params.date);
+    return day && { kind: 'plan', day };
+  });
+  return source ? <SessionFlow source={source} onClose={onClose} /> : null;
+}
 
 function Tabs({ navigation, appVersion }: NativeStackScreenProps<RootParams, 'Tabs'> & { appVersion: string }) {
   const { t } = useI18n();
@@ -46,13 +64,17 @@ function Tabs({ navigation, appVersion }: NativeStackScreenProps<RootParams, 'Ta
             onOpenExercise={openExercise}
             onBrowse={() => navigation.navigate('Library')}
             onStart={(date) => navigation.navigate('Session', { date })}
+            onResume={() => navigation.navigate('Session', { resume: true })}
+            onFree={() => navigation.navigate('Free')}
           />
         )}
       </Tab.Screen>
       <Tab.Screen name="Plan" options={{ title: t('tabs.plan') }}>
         {() => <PlanOverviewScreen onOpenExercise={openExercise} />}
       </Tab.Screen>
-      <Tab.Screen name="Progress" component={ProgressScreen} options={{ title: t('tabs.progress') }} />
+      <Tab.Screen name="Progress" options={{ title: t('tabs.progress') }}>
+        {() => <ProgressScreen onOpen={(sessionId) => navigation.navigate('SessionDetails', { sessionId })} />}
+      </Tab.Screen>
       <Tab.Screen name="Profile" options={{ title: t('tabs.profile') }}>
         {() => (
           <ProfileScreen
@@ -128,10 +150,13 @@ export function RootNavigator({ appVersion }: Readonly<{ appVersion: string }>) 
           )}
         </Stack.Screen>
         <Stack.Screen name="Session" options={{ title: t('screens.session.title'), gestureEnabled: false }}>
-          {({ route, navigation }) => {
-            const day = plan?.days.find((d) => d.date === route.params.date);
-            return day ? <SessionFlow day={day} onClose={() => navigation.goBack()} /> : null;
-          }}
+          {({ route, navigation }) => <SessionRoute params={route.params} onClose={() => navigation.goBack()} />}
+        </Stack.Screen>
+        <Stack.Screen name="Free" options={{ title: t('free.title') }}>
+          {({ navigation }) => <FreeWorkoutScreen onStart={(workout) => navigation.replace('Session', { workout })} />}
+        </Stack.Screen>
+        <Stack.Screen name="SessionDetails" options={{ title: t('screens.progress.open') }}>
+          {({ route, navigation }) => <SessionDetailsScreen sessionId={route.params.sessionId} onClose={() => navigation.goBack()} />}
         </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>

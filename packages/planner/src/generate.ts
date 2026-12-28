@@ -101,7 +101,7 @@ function toPlanDay(c: CalendarDay): PlanDay {
   };
 }
 
-function intensityOf(day: PlanDay, previous: PlanDay | undefined): 'normal' | 'light' {
+export function intensityOf(day: PlanDay, previous: PlanDay | undefined): 'normal' | 'light' {
   if (day.flags.includes('deload') && day.mode === 'intervals') return 'light';
   const heavy = (t?: string) => t !== undefined && ['A', 'B', 'C', 'D', 'G', 'FA', 'FB'].includes(t);
   if (previous?.kind === 'training' && heavy(previous.template) && heavy(day.template) && previous.workout?.intensity !== 'light') {
@@ -123,7 +123,8 @@ export function concretizeUpcoming(
   const days: PlanDay[] = [];
   plan.days.forEach((day, i) => {
     const inWindow = daysBetween(fromDate, day.date) >= 0 && daysBetween(day.date, until) >= 0;
-    if (!inWindow || day.kind !== 'training') {
+    const changedByPerson = day.flags.includes('changed_today') && day.workout !== undefined;
+    if (!inWindow || day.kind !== 'training' || changedByPerson) {
       days.push(day);
       return;
     }

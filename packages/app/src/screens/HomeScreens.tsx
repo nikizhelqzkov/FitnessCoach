@@ -7,6 +7,7 @@ import { Banner, Body, Button, Card, Heading, Screen, Title } from '../component
 import { useI18n } from '../i18n';
 import { useAppState, useDemoMedia } from '../state';
 import { BackupSection } from './BackupSection';
+import { LoadStepsSection } from './LoadStepsSection';
 
 export function WelcomeScreen({
   appVersion,
@@ -29,7 +30,7 @@ export function WelcomeScreen({
   );
 }
 
-export function ProgressScreen() {
+export function ProgressScreen({ onOpen }: Readonly<{ onOpen: (sessionId: string) => void }>) {
   const { t } = useI18n();
   const { sessions, plan } = useAppState();
   const finished = [...sessions]
@@ -59,6 +60,7 @@ export function ProgressScreen() {
                   })}
                 </Body>
                 {s.state === 'stopped' && <Body muted>{t('screens.progress.stopped')}</Body>}
+                <Button variant="secondary" label={t('screens.progress.open')} onPress={() => onOpen(s.sessionId)} />
               </Card>
             );
           })}
@@ -108,6 +110,7 @@ export function ProfileScreen({ appVersion, onEdit, onDeleted }: Readonly<{ appV
         )}
       </Card>
       {HAS_DRAFT_CONTENT && <Banner>{t('app.demoContent')}</Banner>}
+      <LoadStepsSection />
       <BackupSection appVersion={appVersion} />
       <Body>{t('screens.profile.privacy')}</Body>
       <Button variant="danger" label={t('screens.profile.deleteAll')} onPress={confirmDelete} />

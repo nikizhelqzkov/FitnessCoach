@@ -5,7 +5,8 @@ import { TrainingStyle } from './profile';
 
 export const PLAN_DAYS = 56;
 
-export const TEMPLATE_CODES = ['A', 'B', 'C', 'D', 'R', 'G', 'FA', 'FB', 'UPPER', 'LOWER', 'CARDIO'] as const;
+/** FREE marks a workout the person composed outside the plan; it never feeds plan adaptation. */
+export const TEMPLATE_CODES = ['A', 'B', 'C', 'D', 'R', 'G', 'FA', 'FB', 'UPPER', 'LOWER', 'CARDIO', 'FREE'] as const;
 export const TemplateCode = z.enum(TEMPLATE_CODES);
 export type TemplateCode = z.infer<typeof TemplateCode>;
 
@@ -75,7 +76,8 @@ export const Workout = z.object({
 });
 export type Workout = z.infer<typeof Workout>;
 
-export const DayFlag = z.enum(['baseline_test', 'retest', 'deload', 'final', 'emphasis_choice']);
+/** changed_today: the person adjusted this day only ("Промени днес"); re-planning keeps it as is. */
+export const DayFlag = z.enum(['baseline_test', 'retest', 'deload', 'final', 'emphasis_choice', 'changed_today']);
 export type DayFlag = z.infer<typeof DayFlag>;
 
 export const PlanDay = z.object({

@@ -184,3 +184,40 @@ export function finalizeStrengthSession(
     updatedAtUtc: toIsoUtc(nowUtcMs),
   };
 }
+
+export interface SetCorrection {
+  actualReps: number;
+  loadKg?: number;
+}
+
+/** Totals of the completed working sets – the report a set correction must change. */
+export function strengthReport(record: SessionRecord): { reps: number; volumeKg: number } {
+  let reps = 0;
+  let volumeKg = 0;
+  for (const s of record.steps) {
+    if (s.type !== 'set' || s.setType !== 'working' || s.completion !== 'completed' || s.actualReps === undefined) continue;
+    reps += s.actualReps;
+    volumeKg += s.actualReps * (s.loadKg ?? 0);
+  }
+  return { reps, volumeKg: Math.round(volumeKg * 10) / 10 };
+}
+
+const validCorrection = (fix: SetCorrection) =>
+  Number.isInteger(fix.actualReps) &&
+  fix.actualReps >= 0 &&
+  fix.actualReps <= 200 &&
+  (fix.loadKg === undefined || (fix.loadKg >= 0 && fix.loadKg <= 500));
+
+/**
+ * Corrects reps/load of a completed set in a saved session, only on the day it was done.
+ * The session keeps its id; undefined means the correction is not allowed.
+ */
+export function editSavedSet(record: SessionRecord, setId: string, fix: SetCorrection, today: string, nowUtcMs: number): SessionRecord | undefined {
+  if (record.localDate !== today || !validCorrection(fix)) return undefined;
+  const target = record.steps.find((s) => s.id === setId);
+  if (target?.type !== 'set' || target.completion !== 'completed') return undefined;
+  const steps = record.steps.map((s): SessionStep =>
+    s.id === setId && s.type === 'set' ? { ...s, actualReps: fix.actualReps, ...(fix.loadKg !== undefined ? { loadKg: fix.loadKg } : {}) } : s,
+  );
+  return { ...record, steps, updatedAtUtc: toIsoUtc(nowUtcMs) };
+}

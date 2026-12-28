@@ -1,28 +1,46 @@
-import { DEFAULT_PREFERENCES, type BackupPayload, type DemoMedia, type Plan, type Preferences, type Profile, type SessionRecord } from '@fc/contracts';
+import {
+  ACTIVE_CHECKPOINT_ID,
+  DEFAULT_PREFERENCES,
+  type BackupPayload,
+  type DemoMedia,
+  type Plan,
+  type Preferences,
+  type Profile,
+  type SessionCheckpoint,
+  type SessionRecord,
+  type WorkoutTemplate,
+} from '@fc/contracts';
 import { CATALOG } from '@fc/content';
 import {
   applyDecision,
   addDays,
+  changeDay,
   daysBetween,
   generatePlan,
   localDateOf,
   replan,
   toIsoUtc,
+  type ChangeDayResult,
+  type DayOverride,
   type GenerateResult,
 } from '@fc/planner';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Proposal } from './domain/adaptation';
 import { buildBackup, readBackupData, restoreBackup } from './domain/backup';
 import { newId } from './domain/ids';
+import { recordFromCheckpoint } from './domain/liveSession';
 import { toProfile, type OnboardingDraft } from './domain/onboarding';
 import { silentPlatform, type SessionPlatform } from './domain/session';
-import type { Repository } from './storage/repository';
+import { StorageError, type Repository } from './storage/repository';
 
 export interface AppData {
   ready: boolean;
   profile?: Profile;
   plan?: Plan;
   sessions: SessionRecord[];
+  templates: WorkoutTemplate[];
+  /** An unfinished session left behind when the app was closed or killed. */
+  checkpoint?: SessionCheckpoint;
 }
 
 export interface Clock {
@@ -30,13 +48,28 @@ export interface Clock {
   timezone(): string;
 }
 
-interface AppStateValue extends AppData {
+interface CheckpointActions {
+  saveCheckpoint(cp: SessionCheckpoint): Promise<void>;
+  clearCheckpoint(): Promise<void>;
+  /** Saves the unfinished session as stopped, with what was done, and removes the checkpoint. */
+  finishCheckpoint(): Promise<void>;
+}
+
+interface TemplateActions {
+  saveTemplate(template: WorkoutTemplate): Promise<void>;
+  deleteTemplate(id: string): Promise<void>;
+}
+
+interface AppStateValue extends AppData, CheckpointActions, TemplateActions {
   platform: SessionPlatform;
   clock: Clock;
   completeOnboarding(draft: OnboardingDraft): Promise<GenerateResult>;
   saveSession(record: SessionRecord): Promise<void>;
   applyProposal(proposal: Proposal): Promise<void>;
   updatePreferences(patch: Partial<Preferences>): Promise<void>;
+  updateLoadSteps(loadSteps: Profile['loadSteps']): Promise<void>;
+  /** Rebuilds today's workout only; the profile is not touched. */
+  changeToday(override: DayOverride): Promise<ChangeDayResult>;
   today(): string;
   resetAll(): Promise<void>;
   backupPayload(appVersion: string): Promise<BackupPayload | undefined>;
@@ -44,12 +77,112 @@ interface AppStateValue extends AppData {
   restoreFromBackup(payload: BackupPayload): Promise<void>;
 }
 
+type SetData = React.Dispatch<React.SetStateAction<AppData>>;
+
 const AppStateContext = createContext<AppStateValue | null>(null);
 
 /** True when a training day in the next seven days has not been concretised yet. */
 function needsReplan(plan: Plan, today: string): boolean {
   const until = addDays(today, 6);
   return plan.days.some((d) => d.kind === 'training' && !d.workout && daysBetween(today, d.date) >= 0 && daysBetween(d.date, until) >= 0);
+}
+
+/** A checkpoint that cannot be read (corrupted, or written by a newer version) is dropped – it is transient. */
+async function readCheckpoint(repository: Repository, profileId: string): Promise<SessionCheckpoint | undefined> {
+  try {
+    const cp = await repository.get('checkpoints', ACTIVE_CHECKPOINT_ID);
+    return cp?.profileId === profileId ? cp : undefined;
+  } catch (error) {
+    if (!(error instanceof StorageError)) throw error;
+    await repository.remove('checkpoints', ACTIVE_CHECKPOINT_ID);
+    return undefined;
+  }
+}
+
+function useCheckpointActions(repository: Repository, data: AppData, setData: SetData, clock: Clock, platform: SessionPlatform): CheckpointActions {
+  // Checkpoint writes are serialised so a late write can never resurrect a cleared session.
+  const writes = useRef<Promise<void>>(Promise.resolve());
+  const enqueue = useCallback((op: () => Promise<void>) => {
+    const next = writes.current.then(op);
+    // The caller receives the failure through `next`; the queue itself must keep going.
+    writes.current = next.catch(() => undefined);
+    return next;
+  }, []);
+
+  const saveCheckpoint = useCallback(
+    (cp: SessionCheckpoint) =>
+      enqueue(async () => {
+        await repository.save('checkpoints', cp);
+        setData((prev) => ({ ...prev, checkpoint: cp }));
+      }),
+    [enqueue, repository, setData],
+  );
+
+  const clearCheckpoint = useCallback(
+    () =>
+      enqueue(async () => {
+        await repository.remove('checkpoints', ACTIVE_CHECKPOINT_ID);
+        setData(({ checkpoint: _cleared, ...rest }) => rest);
+      }),
+    [enqueue, repository, setData],
+  );
+
+  const finishCheckpoint = useCallback(async () => {
+    const cp = data.checkpoint;
+    if (!cp) return;
+    const now = { mono: platform.monotonicNow(), utcMs: clock.nowUtcMs() };
+    const record = recordFromCheckpoint(cp, clock.timezone(), data.plan, now);
+    await repository.save('sessions', record);
+    setData((prev) => ({ ...prev, sessions: [...prev.sessions.filter((s) => s.sessionId !== record.sessionId), record] }));
+    await clearCheckpoint();
+  }, [clearCheckpoint, clock, data.checkpoint, data.plan, platform, repository, setData]);
+
+  return useMemo(() => ({ saveCheckpoint, clearCheckpoint, finishCheckpoint }), [saveCheckpoint, clearCheckpoint, finishCheckpoint]);
+}
+
+function useTemplateActions(repository: Repository, setData: SetData): TemplateActions {
+  const saveTemplate = useCallback(
+    async (template: WorkoutTemplate) => {
+      await repository.save('templates', template);
+      setData((prev) => ({ ...prev, templates: [...prev.templates.filter((t) => t.id !== template.id), template] }));
+    },
+    [repository, setData],
+  );
+  const deleteTemplate = useCallback(
+    async (id: string) => {
+      await repository.remove('templates', id);
+      setData((prev) => ({ ...prev, templates: prev.templates.filter((t) => t.id !== id) }));
+    },
+    [repository, setData],
+  );
+  return useMemo(() => ({ saveTemplate, deleteTemplate }), [saveTemplate, deleteTemplate]);
+}
+
+function useProfileUpdate(repository: Repository, data: AppData, setData: SetData, clock: Clock) {
+  return useCallback(
+    async (patch: Partial<Pick<Profile, 'preferences' | 'loadSteps'>>) => {
+      if (!data.profile) return;
+      const profile: Profile = { ...data.profile, ...patch, updatedAtUtc: toIsoUtc(clock.nowUtcMs()) };
+      await repository.save('profiles', profile);
+      setData((prev) => ({ ...prev, profile }));
+    },
+    [clock, data.profile, repository, setData],
+  );
+}
+
+function useChangeToday(repository: Repository, data: AppData, setData: SetData, today: () => string) {
+  return useCallback(
+    async (override: DayOverride): Promise<ChangeDayResult> => {
+      if (!data.plan || !data.profile) return { ok: false, reasonCodes: ['not_training_day'] };
+      const res = changeDay({ plan: data.plan, profile: data.profile, catalog: CATALOG, date: today(), override, history: data.sessions });
+      if (res.ok) {
+        await repository.save('plans', res.plan);
+        setData((prev) => ({ ...prev, plan: res.plan }));
+      }
+      return res;
+    },
+    [data.plan, data.profile, data.sessions, repository, setData, today],
+  );
 }
 
 export function AppStateProvider({
@@ -63,20 +196,23 @@ export function AppStateProvider({
   platform?: SessionPlatform;
   children: React.ReactNode;
 }>) {
-  const [data, setData] = useState<AppData>({ ready: false, sessions: [] });
+  const [data, setData] = useState<AppData>({ ready: false, sessions: [], templates: [] });
   const today = useCallback(() => localDateOf(clock.nowUtcMs(), clock.timezone()), [clock]);
 
   const load = useCallback(async (): Promise<AppData> => {
     const profile = (await repository.listAll('profiles'))[0];
-    const plans = profile ? await repository.list('plans', profile.id) : [];
-    const sessions = profile ? await repository.list('sessions', profile.id) : [];
+    if (!profile) return { ready: true, sessions: [], templates: [] };
+    const plans = await repository.list('plans', profile.id);
+    const sessions = await repository.list('sessions', profile.id);
+    const templates = await repository.list('templates', profile.id);
+    const checkpoint = await readCheckpoint(repository, profile.id);
     plans.sort((a, b) => b.revision - a.revision);
     let plan = plans[0];
-    if (plan && profile && needsReplan(plan, today())) {
+    if (plan && needsReplan(plan, today())) {
       plan = replan({ plan, profile, catalog: CATALOG, fromDate: today(), history: sessions });
       await repository.save('plans', plan);
     }
-    return { ready: true, ...(profile ? { profile } : {}), ...(plan ? { plan } : {}), sessions };
+    return { ready: true, profile, ...(plan ? { plan } : {}), sessions, templates, ...(checkpoint ? { checkpoint } : {}) };
   }, [repository, today]);
 
   useEffect(() => {
@@ -142,7 +278,7 @@ export function AppStateProvider({
 
   const resetAll = useCallback(async () => {
     await repository.wipeAll();
-    setData({ ready: true, sessions: [] });
+    setData({ ready: true, sessions: [], templates: [] });
   }, [repository]);
 
   const backupPayload = useCallback(
@@ -161,35 +297,51 @@ export function AppStateProvider({
     [load, repository],
   );
 
+  const updateProfile = useProfileUpdate(repository, data, setData, clock);
   const updatePreferences = useCallback(
-    async (patch: Partial<Preferences>) => {
-      if (!data.profile) return;
-      const profile: Profile = {
-        ...data.profile,
-        preferences: { ...data.profile.preferences, ...patch },
-        updatedAtUtc: toIsoUtc(clock.nowUtcMs()),
-      };
-      await repository.save('profiles', profile);
-      setData((prev) => ({ ...prev, profile }));
-    },
-    [clock, data.profile, repository],
+    (patch: Partial<Preferences>) => updateProfile({ preferences: { ...(data.profile?.preferences ?? DEFAULT_PREFERENCES), ...patch } }),
+    [data.profile, updateProfile],
   );
+  const updateLoadSteps = useCallback((loadSteps: Profile['loadSteps']) => updateProfile({ loadSteps }), [updateProfile]);
+  const changeToday = useChangeToday(repository, data, setData, today);
+  const checkpoints = useCheckpointActions(repository, data, setData, clock, platform);
+  const templates = useTemplateActions(repository, setData);
 
   const value = useMemo(
     () => ({
       ...data,
+      ...checkpoints,
+      ...templates,
       platform,
       clock,
       completeOnboarding,
       saveSession,
       applyProposal,
       updatePreferences,
+      updateLoadSteps,
+      changeToday,
       today,
       resetAll,
       backupPayload,
       restoreFromBackup,
     }),
-    [data, platform, clock, completeOnboarding, saveSession, applyProposal, updatePreferences, today, resetAll, backupPayload, restoreFromBackup],
+    [
+      data,
+      checkpoints,
+      templates,
+      platform,
+      clock,
+      completeOnboarding,
+      saveSession,
+      applyProposal,
+      updatePreferences,
+      updateLoadSteps,
+      changeToday,
+      today,
+      resetAll,
+      backupPayload,
+      restoreFromBackup,
+    ],
   );
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }

@@ -45,6 +45,7 @@ export const en: DeepPartial<Dictionary> = {
     UPPER: 'Upper body',
     LOWER: 'Lower body',
     CARDIO: 'Cardio',
+    FREE: 'Free workout',
   },
   session: {
     start: 'Start',
@@ -106,6 +107,24 @@ export const en: DeepPartial<Dictionary> = {
     restoreAction: 'Replace data',
     restored: 'The backup was restored.',
     restoreFailed: 'Restoring failed. Check your data in Today and Progress.',
+  },
+  resume: {
+    title: 'You have an unfinished workout',
+    continue: 'Continue',
+    finish: 'Finish and save',
+    discard: 'Discard',
+    discardConfirm: 'The unfinished workout will be deleted without a record. Are you sure?',
+  },
+  free: {
+    title: 'Free workout',
+    intervals: 'Intervals',
+    strength: 'Strength',
+    saveTemplate: 'Save as template',
+    templates: 'My templates',
+  },
+  loadSteps: {
+    title: 'Load steps',
+    save: 'Save steps',
   },
   web: {
     description: 'Family workouts without internet or an account',

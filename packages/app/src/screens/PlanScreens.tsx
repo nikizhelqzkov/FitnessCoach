@@ -1,11 +1,12 @@
-import { localize, type ExerciseCard, type Plan, type PlanDay, type Profile, type Workout } from '@fc/contracts';
+import { localize, type ExerciseCard, type Plan, type PlanDay, type Profile, type SessionCheckpoint, type Workout } from '@fc/contracts';
 import { getExercise, HAS_DRAFT_CONTENT } from '@fc/content';
 import { renderCalendarPdf, renderDayPdf, renderWeekPdf, type PdfContext } from '@fc/pdf';
-import { addDays, daysBetween, isoWeekday, type GenerateResult } from '@fc/planner';
+import { addDays, daysBetween, isoWeekday, SESSION_MINUTE_CHOICES, type GenerateResult } from '@fc/planner';
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { ExerciseFigure } from '../components/ExerciseFigure';
-import { Banner, Body, Button, Card, Heading, Screen, Title } from '../components/ui';
+import { ChoiceList, Chips, Toggle } from '../components/forms';
+import { Banner, Body, Button, Card, Heading, Row, Screen, Title } from '../components/ui';
 import { useDocumentPorts } from '../documentPorts';
 import { useI18n } from '../i18n';
 import { useAppState } from '../state';
@@ -185,17 +186,95 @@ function PdfActions({ plan, profile }: Readonly<{ plan: Plan; profile: Profile |
   );
 }
 
+function ResumeBanner({
+  checkpoint,
+  today,
+  onResume,
+  onFinished,
+}: Readonly<{ checkpoint: SessionCheckpoint; today: string; onResume: () => void; onFinished: () => void }>) {
+  const { t } = useI18n();
+  const { finishCheckpoint, clearCheckpoint } = useAppState();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const sameDay = checkpoint.localDate === today;
+  const finish = () => {
+    setBusy(true);
+    finishCheckpoint().then(onFinished, () => {
+      setFailed(true);
+      setBusy(false);
+    });
+  };
+  const discard = () =>
+    Alert.alert(t('resume.discard'), t('resume.discardConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('resume.discard'), style: 'destructive', onPress: () => void clearCheckpoint() },
+    ]);
+  return (
+    <Card>
+      <Heading>{t('resume.title')}</Heading>
+      <Body>{t('resume.body', { date: checkpoint.localDate })}</Body>
+      {!sameDay && <Body muted>{t('resume.older')}</Body>}
+      {sameDay && <Button label={t('resume.continue')} onPress={onResume} disabled={busy} />}
+      <Button variant="secondary" label={t('resume.finish')} onPress={finish} disabled={busy} />
+      <Button variant="danger" label={t('resume.discard')} onPress={discard} disabled={busy} />
+      {failed && <Banner>{t('resume.failed')}</Banner>}
+    </Card>
+  );
+}
+
+function ChangeTodayCard({ day }: Readonly<{ day: PlanDay }>) {
+  const { t } = useI18n();
+  const { profile, changeToday } = useAppState();
+  const [open, setOpen] = useState(false);
+  const [locationId, setLocationId] = useState(day.locationId ?? '');
+  const [minutes, setMinutes] = useState(day.plannedMinutes ?? SESSION_MINUTE_CHOICES[0] ?? 15);
+  const [light, setLight] = useState(day.workout?.intensity === 'light');
+  const [failure, setFailure] = useState<string[]>();
+  if (!profile) return null;
+  if (!open) return <Button variant="secondary" label={t('screens.today.change')} onPress={() => setOpen(true)} />;
+  const apply = async () => {
+    const res = await changeToday({ locationId, minutes, light });
+    setFailure(res.ok ? undefined : res.reasonCodes);
+    if (res.ok) setOpen(false);
+  };
+  return (
+    <Card>
+      <Heading>{t('screens.today.changeTitle')}</Heading>
+      <Body muted>{t('screens.today.changeNote')}</Body>
+      <Body>{t('screens.today.place')}</Body>
+      <ChoiceList
+        options={profile.locations.map((l) => ({ value: l.id, label: l.kind === 'custom' ? l.name : t(`locations.${l.kind}`) }))}
+        selected={[locationId]}
+        onToggle={setLocationId}
+      />
+      <Body>{t('screens.today.minutes')}</Body>
+      <Chips options={SESSION_MINUTE_CHOICES.map((m) => ({ value: m, label: t('common.minutes', { count: m }) }))} value={minutes} onChange={setMinutes} />
+      <Toggle label={t('screens.today.light')} value={light} onChange={setLight} />
+      {failure && <Banner>{[t('screens.today.changeFailed'), ...failure.map((c) => t(`reasons.${c}`))].join(' ')}</Banner>}
+      <Row>
+        <Button label={t('screens.today.apply')} onPress={() => void apply()} />
+        <Button variant="secondary" label={t('common.cancel')} onPress={() => setOpen(false)} />
+      </Row>
+    </Card>
+  );
+}
+
 export function TodayPlanScreen({
   onOpenExercise,
   onBrowse,
   onStart,
+  onResume,
+  onFree,
 }: Readonly<{
   onOpenExercise: (id: string) => void;
   onBrowse: () => void;
   onStart: (date: string) => void;
+  onResume: () => void;
+  onFree: () => void;
 }>) {
   const { t } = useI18n();
-  const { plan, today, sessions } = useAppState();
+  const { plan, today, sessions, checkpoint } = useAppState();
+  const [notice, setNotice] = useState<string>();
   const date = today();
   const day = plan?.days.find((d) => d.date === date);
   const next = plan?.days.find((d) => daysBetween(date, d.date) > 0 && d.kind === 'training');
@@ -203,10 +282,14 @@ export function TodayPlanScreen({
   return (
     <Screen>
       <Title>{t('tabs.today')}</Title>
+      {checkpoint && <ResumeBanner checkpoint={checkpoint} today={date} onResume={onResume} onFinished={() => setNotice(t('resume.finished'))} />}
+      {notice && <Banner>{notice}</Banner>}
       {day?.workout ? (
         <>
           <WorkoutSummary day={day} onOpenExercise={onOpenExercise} />
-          {doneToday ? <Banner>{t('screens.session.doneToday')}</Banner> : <Button label={t('screens.session.start')} onPress={() => onStart(date)} />}
+          {doneToday && <Banner>{t('screens.session.doneToday')}</Banner>}
+          {!doneToday && !checkpoint && <Button label={t('screens.session.start')} onPress={() => onStart(date)} />}
+          {!doneToday && !checkpoint && <ChangeTodayCard day={day} />}
         </>
       ) : (
         <Card>
@@ -215,6 +298,7 @@ export function TodayPlanScreen({
           {next && <Body muted>{t('screens.today.next', { day: dayLine(next, t) })}</Body>}
         </Card>
       )}
+      {!checkpoint && <Button variant="secondary" label={t('screens.today.free')} onPress={onFree} />}
       <Button variant="secondary" label={t('screens.today.browse')} onPress={onBrowse} />
       <Body muted>{t('safety.emergency')}</Body>
     </Screen>

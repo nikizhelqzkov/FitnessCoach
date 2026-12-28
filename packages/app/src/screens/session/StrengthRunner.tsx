@@ -2,15 +2,15 @@ import { localize, type CommandTone, type SessionRecord, type SetStep, type Tech
 import { getExercise } from '@fc/content';
 import { createStrengthRuntime, reduceStrength, restStatus, type StrengthCommand, type StrengthRuntime } from '@fc/planner';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text } from 'react-native';
 import { ExerciseDemo } from '../../components/ExerciseDemo';
-import { Chips } from '../../components/forms';
+import { Chips, Stepper } from '../../components/forms';
 import { Banner, Body, Button, Card, Heading, Row, Screen } from '../../components/ui';
 import { formatClock } from '../../domain/session';
 import { useTicker } from '../../hooks';
 import { useI18n } from '../../i18n';
 import { useAppState } from '../../state';
-import { colors, spacing, touch, type } from '../../theme';
+import { colors, type } from '../../theme';
 
 export interface StrengthOutcome {
   runtime: StrengthRuntime;
@@ -34,28 +34,25 @@ function previousSet(history: readonly SessionRecord[], step: SetStep): { reps: 
   return undefined;
 }
 
-function Stepper({ label, value, onChange, step, min = 0 }: Readonly<{ label: string; value: number; onChange: (v: number) => void; step: number; min?: number }>) {
-  return (
-    <View style={styles.stepper}>
-      <Text style={styles.stepperLabel}>{label}</Text>
-      <View style={styles.stepperRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${label} −`} style={styles.stepperBtn} onPress={() => onChange(Math.max(min, value - step))}>
-          <Text style={styles.stepperBtnText}>−</Text>
-        </Pressable>
-        <Text style={styles.stepperValue}>{value}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${label} +`} style={styles.stepperBtn} onPress={() => onChange(value + step)}>
-          <Text style={styles.stepperBtnText}>+</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
-export function StrengthRunner({ sets: initialSets, tone, onEnd }: Readonly<{ sets: SetStep[]; tone: CommandTone; onEnd: (o: StrengthOutcome) => void }>) {
+export function StrengthRunner({
+  sets: initialSets,
+  tone,
+  initial,
+  onCheckpoint,
+  onEnd,
+}: Readonly<{
+  sets: SetStep[];
+  tone: CommandTone;
+  /** A restored runtime (paused) and the sets as they were, including added ones. */
+  initial?: { runtime: StrengthRuntime; sets: SetStep[] };
+  /** Called on every command: start, set done/skipped, rest, added set, pause/resume. */
+  onCheckpoint?: (runtime: StrengthRuntime, sets: SetStep[]) => void;
+  onEnd: (o: StrengthOutcome) => void;
+}>) {
   const { t, locale } = useI18n();
   const { platform, sessions } = useAppState();
-  const [sets, setSets] = useState(initialSets);
-  const [rt, setRt] = useState<StrengthRuntime>(() => createStrengthRuntime(initialSets.map((s) => s.id)));
+  const [sets, setSets] = useState(initial?.sets ?? initialSets);
+  const [rt, setRt] = useState<StrengthRuntime>(() => initial?.runtime ?? createStrengthRuntime(initialSets.map((s) => s.id)));
   const byId = useMemo(() => new Map(sets.map((s) => [s.id, s])), [sets]);
   const currentId = rt.setIds[rt.index];
   const current = currentId ? byId.get(currentId) : undefined;
@@ -66,6 +63,8 @@ export function StrengthRunner({ sets: initialSets, tone, onEnd }: Readonly<{ se
   const [technique, setTechnique] = useState<Technique | undefined>();
   const restAnnounced = useRef(false);
   const ended = useRef(false);
+  const checkpoint = useRef(onCheckpoint);
+  checkpoint.current = onCheckpoint;
   useTicker(500, rt.phase === 'rest');
 
   const at = () => platform.monotonicNow();
@@ -76,6 +75,10 @@ export function StrengthRunner({ sets: initialSets, tone, onEnd }: Readonly<{ se
     send({ type: 'start', at: platform.monotonicNow() });
     return () => platform.keepAwake(false);
   }, [platform, send]);
+
+  useEffect(() => {
+    checkpoint.current?.(rt, sets);
+  }, [rt, sets]);
 
   useEffect(() => {
     if (!current || rt.phase !== 'work') return;
@@ -112,6 +115,17 @@ export function StrengthRunner({ sets: initialSets, tone, onEnd }: Readonly<{ se
       finish('finish');
     }
   });
+
+  if (rt.state === 'paused') {
+    return (
+      <Screen underHeader>
+        <Banner>{t('session.paused')}</Banner>
+        <Body muted>{t('session.resumePaused')}</Body>
+        <Button label={t('session.resume')} onPress={() => send({ type: 'resume', at: at() })} />
+        <Button variant="danger" label={t('session.stop')} onPress={() => finish('stop')} />
+      </Screen>
+    );
+  }
 
   if (!current) return null;
   const card = getExercise(current.exerciseId);
@@ -210,18 +224,4 @@ const styles = StyleSheet.create({
   kind: { fontSize: type.heading, fontWeight: '700', color: colors.textMuted, textAlign: 'center' },
   timer: { fontSize: type.timer, fontWeight: '800', color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
   figureCard: { alignItems: 'center' },
-  stepper: { flex: 1, gap: spacing.xs },
-  stepperLabel: { fontSize: type.small, color: colors.textMuted },
-  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
-  stepperBtn: {
-    minWidth: touch.minHeight,
-    minHeight: touch.minHeight,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepperBtnText: { fontSize: type.title, color: colors.primary, fontWeight: '700' },
-  stepperValue: { fontSize: type.title, fontWeight: '800', color: colors.text, minWidth: 56, textAlign: 'center' },
 });

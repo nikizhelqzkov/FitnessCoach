@@ -31,7 +31,7 @@ export type BuildResult = { ok: true; workout: Workout } | { ok: false; reasonCo
 
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 
-function auxSteps(
+export function auxSteps(
   cards: readonly ExerciseCard[],
   ctx: SelectionContext,
   kind: 'warmup' | 'cooldown',
@@ -100,7 +100,7 @@ function stationFor(
   return { missing: true };
 }
 
-function roundSteps(stations: readonly ExerciseCard[], rounds: number, workSec: number, restMs: number): PlanStep[] {
+export function roundSteps(stations: readonly ExerciseCard[], rounds: number, workSec: number, restMs: number): PlanStep[] {
   const steps: PlanStep[] = [];
   for (let r = 1; r <= rounds; r++) {
     stations.forEach((station, i) => {

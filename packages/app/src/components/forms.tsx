@@ -136,6 +136,66 @@ export function SecretField({
   );
 }
 
+/** Free text with a visible label, e.g. a template name or a list of weights. */
+export function TextField({
+  label,
+  value,
+  onChangeText,
+  hint,
+  error,
+  keyboardType = 'default',
+}: Readonly<{
+  label: string;
+  value: string;
+  onChangeText: (s: string) => void;
+  hint?: string;
+  error?: string;
+  keyboardType?: 'default' | 'numbers-and-punctuation';
+}>) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChangeText}
+        keyboardType={keyboardType}
+        autoCorrect={false}
+        style={[styles.input, styles.text, error ? styles.inputError : null]}
+      />
+      {hint ? <Text style={styles.description}>{hint}</Text> : null}
+      {error ? (
+        <Text style={styles.error} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+export function Stepper({
+  label,
+  value,
+  onChange,
+  step,
+  min = 0,
+}: Readonly<{ label: string; value: number; onChange: (v: number) => void; step: number; min?: number }>) {
+  return (
+    <View style={styles.stepper}>
+      <Text style={styles.stepperLabel}>{label}</Text>
+      <View style={styles.stepperRow}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${label} −`} style={styles.stepperBtn} onPress={() => onChange(Math.max(min, value - step))}>
+          <Text style={styles.stepperBtnText}>−</Text>
+        </Pressable>
+        <Text style={styles.stepperValue}>{value}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${label} +`} style={styles.stepperBtn} onPress={() => onChange(value + step)}>
+          <Text style={styles.stepperBtnText}>+</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   chip: {
@@ -188,5 +248,20 @@ const styles = StyleSheet.create({
   },
   inputError: { borderColor: colors.danger },
   secret: { fontSize: type.body },
+  text: { fontSize: type.body },
   error: { color: colors.danger, fontSize: type.small },
+  stepper: { flex: 1, gap: spacing.xs },
+  stepperLabel: { fontSize: type.small, color: colors.textMuted },
+  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  stepperBtn: {
+    minWidth: touch.minHeight,
+    minHeight: touch.minHeight,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperBtnText: { fontSize: type.title, color: colors.primary, fontWeight: '700' },
+  stepperValue: { fontSize: type.title, fontWeight: '800', color: colors.text, minWidth: 56, textAlign: 'center' },
 });

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { CATALOG } from '@fc/content';
-import type { BackupPayload, Plan, SessionRecord } from '@fc/contracts';
+import type { BackupPayload, Plan, SessionRecord, WorkoutTemplate } from '@fc/contracts';
 import { generatePlan } from '@fc/planner';
 import { describe, expect, it } from 'vitest';
 import { WebBackupCrypto } from '../../../../apps/web-family/src/backupCrypto';
@@ -21,6 +21,7 @@ import {
   readBackupData,
   restoreBackup,
 } from './backup';
+import { startLive, toCheckpoint } from './liveSession';
 
 const session = JSON.parse(
   readFileSync(new URL('../../../contracts/fixtures/session.strength.v1.json', import.meta.url), 'utf8'),
@@ -29,6 +30,18 @@ const crypto = new WebBackupCrypto(globalThis.crypto);
 const PASSPHRASE = 'зелена ябълка 42';
 const META = { createdAtUtc: '2027-01-10T09:00:00.000Z', appVersion: '0.1.0' };
 const OTHER_PROFILE_ID = '9d7e6f5a-4b3c-4d2e-8f1a-0b9c8d7e6f5a';
+const CHECKPOINT_SESSION = '7e6d5c4b-3a29-4180-9f8e-7d6c5b4a3921';
+const TEMPLATE: WorkoutTemplate = {
+  schemaVersion: 1,
+  id: '3f1c2b4a-5d6e-4f70-8a9b-0c1d2e3f4a5b',
+  profileId: makeProfile().id,
+  name: 'Сутрешна',
+  locationId: 'home',
+  exerciseIds: ['bw.wall_pushup'],
+  format: { mode: 'intervals', workSec: 20, rounds: 2 },
+  createdAtUtc: '2027-01-04T08:00:00.000Z',
+  updatedAtUtc: '2027-01-04T08:00:00.000Z',
+};
 
 function makePlan(): Plan {
   const res = generatePlan({
@@ -106,6 +119,34 @@ describe('backup', { timeout: 30_000 }, () => {
     const before = await readBackupData(target);
     await expect(restoreBackup(target, corrupt(await payloadOf(await seeded())))).rejects.toBeInstanceOf(BackupFormatError);
     expect(await readBackupData(target)).toEqual(before);
+  });
+
+  it('personal templates travel in the backup; the unfinished-session checkpoint never does', async () => {
+    const original = await seeded();
+    await original.save('templates', TEMPLATE);
+    const workout = makePlan().days.find((d) => d.workout)?.workout;
+    if (!workout) throw new Error('no workout');
+    const started = { mono: 0, utcMs: Date.parse('2027-01-04T08:00:00.000Z') };
+    const cp = toCheckpoint(startLive(CHECKPOINT_SESSION, started), { profileId: TEMPLATE.profileId, timezone: 'Europe/Sofia', workout }, 'sets', started);
+    await original.save('checkpoints', cp);
+    const payload = await payloadOf(original);
+    expect(payload.templates).toEqual([TEMPLATE]);
+    expect(Object.keys(payload)).not.toContain('checkpoints');
+    expect(JSON.stringify(payload)).not.toContain(CHECKPOINT_SESSION);
+
+    const target = await otherDevice();
+    await target.save('checkpoints', { ...cp, profileId: OTHER_PROFILE_ID });
+    await restoreBackup(target, await decryptBackup(crypto, parseEnvelope(await encryptBackup(crypto, payload, PASSPHRASE)), PASSPHRASE));
+    expect(await target.list('templates', TEMPLATE.profileId)).toEqual([TEMPLATE]);
+    expect(await target.get('checkpoints', 'active')).toBeUndefined();
+  });
+
+  it('restores a backup written before templates existed', async () => {
+    const { templates: _none, ...older } = await payloadOf(await seeded());
+    const target = await otherDevice();
+    await restoreBackup(target, JSON.parse(JSON.stringify(older)));
+    expect((await readBackupData(target))?.templates).toEqual([]);
+    expect(await target.list('sessions', TEMPLATE.profileId)).toHaveLength(1);
   });
 
   it('puts the previous data back when writing the backup fails midway', async () => {

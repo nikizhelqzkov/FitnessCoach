@@ -3,6 +3,7 @@ import { IsoUtc } from './common';
 import { Plan } from './plan';
 import { Profile } from './profile';
 import { SessionRecord } from './session';
+import { WorkoutTemplate } from './template';
 import { FoodEntry, Measurement } from './watch';
 
 export const BACKUP_FORMAT = 'fitnesscoach-backup' as const;
@@ -18,6 +19,8 @@ export const BackupPayload = z.object({
   sessions: z.array(SessionRecord),
   measurements: z.array(Measurement),
   food: z.array(FoodEntry),
+  /** Added later in format version 1; backups written before carry none. */
+  templates: z.array(WorkoutTemplate).default([]),
 });
 export type BackupPayload = z.infer<typeof BackupPayload>;
 

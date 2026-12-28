@@ -1,7 +1,7 @@
-import { FoodEntry, Measurement, Plan, Profile, SessionRecord } from '@fc/contracts';
+import { FoodEntry, Measurement, Plan, Profile, SessionCheckpoint, SessionRecord, WorkoutTemplate } from '@fc/contracts';
 import type { z } from 'zod';
 
-export const COLLECTIONS = ['profiles', 'plans', 'sessions', 'measurements', 'food'] as const;
+export const COLLECTIONS = ['profiles', 'plans', 'sessions', 'measurements', 'food', 'templates', 'checkpoints'] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 
 export interface RawRecord {
@@ -28,6 +28,8 @@ export const SCHEMAS = {
   sessions: SessionRecord,
   measurements: Measurement,
   food: FoodEntry,
+  templates: WorkoutTemplate,
+  checkpoints: SessionCheckpoint,
 } satisfies Record<Collection, z.ZodType>;
 
 export type EntityOf<C extends Collection> = z.infer<(typeof SCHEMAS)[C]>;
