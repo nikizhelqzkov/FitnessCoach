@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -75,7 +76,7 @@ def main() -> None:
     info = HfApi().model_info(model, files_metadata=True)
     root = model_dir(model)
     files = sorted(info.siblings, key=lambda s: -(s.size or 0))
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=int(os.environ.get("FC_DL_WORKERS", "3"))) as pool:
         for line in pool.map(lambda s: download(model, info.sha, s, root), files):
             print(line, flush=True)
     print(f"model ready: {root}", flush=True)

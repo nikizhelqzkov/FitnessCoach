@@ -45,7 +45,8 @@ export function WorkoutSummary({ day, onOpenExercise }: Readonly<{ day: PlanDay;
           </Text>
         </View>
       ))}
-      {w.reasonCodes.map((code) => (
+      {/* The planner repeats a code once per trimmed exercise; each reason is shown once. */}
+      {[...new Set(w.reasonCodes)].map((code) => (
         <Body key={code} muted>
           {t(`reasons.${code}`)}
         </Body>
