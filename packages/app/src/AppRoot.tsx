@@ -1,12 +1,14 @@
 import type { Locale } from '@fc/contracts';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nProvider } from './i18n';
 import { RootNavigator } from './navigation';
 import { AppStateProvider, type Clock } from './state';
 import { VideoSurfaceProvider, type VideoSurface } from './components/ExerciseDemo';
+import { DocumentPortsProvider } from './documentPorts';
 import type { SessionPlatform } from './domain/session';
+import type { BackupCrypto, FileExchange, PdfExporter } from './ports';
 import type { Repository } from './storage/repository';
 
 export function AppRoot({
@@ -15,6 +17,9 @@ export function AppRoot({
   clock,
   platform,
   video,
+  pdfExporter,
+  backupCrypto,
+  fileExchange,
   locale = 'bg',
 }: Readonly<{
   appVersion: string;
@@ -22,15 +27,21 @@ export function AppRoot({
   clock: Clock;
   platform?: SessionPlatform;
   video?: VideoSurface;
+  pdfExporter?: PdfExporter;
+  backupCrypto?: BackupCrypto;
+  fileExchange?: FileExchange;
   locale?: Locale;
 }>) {
+  const documents = useMemo(() => ({ pdfExporter, backupCrypto, fileExchange }), [pdfExporter, backupCrypto, fileExchange]);
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" />
       <I18nProvider locale={locale}>
         <AppStateProvider repository={repository} clock={clock} {...(platform ? { platform } : {})}>
           <VideoSurfaceProvider value={video}>
-            <RootNavigator appVersion={appVersion} />
+            <DocumentPortsProvider value={documents}>
+              <RootNavigator appVersion={appVersion} />
+            </DocumentPortsProvider>
           </VideoSurfaceProvider>
         </AppStateProvider>
       </I18nProvider>

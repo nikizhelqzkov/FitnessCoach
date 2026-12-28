@@ -8,3 +8,16 @@ export { silentPlatform, type SessionPlatform } from './domain/session';
 export { Repository, StorageError } from './storage/repository';
 export { MemoryStorage } from './storage/memory';
 export { COLLECTIONS, type Collection, type RawRecord, type StorageAdapter } from './storage/types';
+export {
+  BACKUP_CRYPTO,
+  BAD_PASSPHRASE_OR_CORRUPT,
+  BackupCryptoError,
+  MAX_BACKUP_BYTES,
+  isBackupCryptoError,
+  toBackupEnvelope,
+  type BackupCrypto,
+  type FileExchange,
+  type PdfExporter,
+  type SealedBackup,
+} from './ports';
+export { BACKUP_EXTENSION, BACKUP_MIME } from './domain/backup';

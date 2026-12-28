@@ -12,13 +12,15 @@ class FitnessCoachPackage : BaseReactPackage() {
     when (name) {
       SecureKeyModule.NAME -> SecureKeyModule(reactContext)
       SessionSupportModule.NAME -> SessionSupportModule(reactContext)
+      PdfModule.NAME -> PdfModule(reactContext)
+      BackupCryptoModule.NAME -> BackupCryptoModule(reactContext)
+      FilesModule.NAME -> FilesModule(reactContext)
       else -> null
     }
 
   override fun getReactModuleInfoProvider(): ReactModuleInfoProvider = ReactModuleInfoProvider {
-    listOf(SecureKeyModule.NAME, SessionSupportModule.NAME).associateWith { name ->
-      ReactModuleInfo(name, name, false, false, false, true)
-    }
+    listOf(SecureKeyModule.NAME, SessionSupportModule.NAME, PdfModule.NAME, BackupCryptoModule.NAME, FilesModule.NAME)
+      .associateWith { name -> ReactModuleInfo(name, name, false, false, false, true) }
   }
 
   override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =

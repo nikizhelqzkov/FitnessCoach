@@ -1,10 +1,12 @@
-import { localize, type ExerciseCard, type PlanDay, type Workout } from '@fc/contracts';
+import { localize, type ExerciseCard, type Plan, type PlanDay, type Profile, type Workout } from '@fc/contracts';
 import { getExercise, HAS_DRAFT_CONTENT } from '@fc/content';
+import { renderCalendarPdf, renderDayPdf, renderWeekPdf, type PdfContext } from '@fc/pdf';
 import { addDays, daysBetween, isoWeekday, type GenerateResult } from '@fc/planner';
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ExerciseFigure } from '../components/ExerciseFigure';
 import { Banner, Body, Button, Card, Heading, Screen, Title } from '../components/ui';
+import { useDocumentPorts } from '../documentPorts';
 import { useI18n } from '../i18n';
 import { useAppState } from '../state';
 import { colors, spacing, type } from '../theme';
@@ -93,7 +95,7 @@ export function ResultScreen({
 
 export function PlanOverviewScreen({ onOpenExercise }: Readonly<{ onOpenExercise: (id: string) => void }>) {
   const { t } = useI18n();
-  const { plan, today } = useAppState();
+  const { plan, profile, today } = useAppState();
   if (!plan) {
     return (
       <Screen>
@@ -126,7 +128,60 @@ export function PlanOverviewScreen({ onOpenExercise }: Readonly<{ onOpenExercise
           ))}
         </View>
       ))}
+      <PdfActions plan={plan} profile={profile} />
     </Screen>
+  );
+}
+
+interface PdfAction {
+  label: string;
+  job: string;
+  render: (plan: Plan, date: string, ctx: PdfContext) => string;
+}
+
+const PDF_ACTIONS: readonly PdfAction[] = [
+  { label: 'screens.plan.pdfDay', job: 'pdf.jobDay', render: renderDayPdf },
+  { label: 'screens.plan.pdfWeek', job: 'pdf.jobWeek', render: renderWeekPdf },
+  { label: 'screens.plan.pdfCalendar', job: 'pdf.jobCalendar', render: (plan, _date, ctx) => renderCalendarPdf(plan, ctx) },
+];
+
+/** Printable plan without personal data; shown only when the platform can print. */
+function PdfActions({ plan, profile }: Readonly<{ plan: Plan; profile: Profile | undefined }>) {
+  const { t, locale } = useI18n();
+  const { today } = useAppState();
+  const { pdfExporter } = useDocumentPorts();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!pdfExporter) return null;
+  const print = (action: PdfAction) => {
+    const date = today();
+    const ctx: PdfContext = {
+      t,
+      locale,
+      exercise: getExercise,
+      issuedOn: date,
+      weekdayOf: isoWeekday,
+      locationLabel: (id) => {
+        const kind = profile?.locations.find((l) => l.id === id)?.kind;
+        return kind ? t(`locations.${kind}`) : '';
+      },
+    };
+    setBusy(true);
+    setFailed(false);
+    pdfExporter
+      .print(action.render(plan, date, ctx), t(action.job, { date }))
+      .catch(() => setFailed(true))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Card>
+      <Heading>{t('screens.plan.pdfTitle')}</Heading>
+      <Body muted>{t('screens.plan.pdfNote')}</Body>
+      {PDF_ACTIONS.map((a) => (
+        <Button key={a.label} variant="secondary" label={t(a.label)} disabled={busy} onPress={() => print(a)} />
+      ))}
+      {failed && <Banner>{t('screens.plan.pdfFailed')}</Banner>}
+    </Card>
   );
 }
 

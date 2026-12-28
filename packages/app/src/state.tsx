@@ -1,4 +1,4 @@
-import { DEFAULT_PREFERENCES, type DemoMedia, type Plan, type Preferences, type Profile, type SessionRecord } from '@fc/contracts';
+import { DEFAULT_PREFERENCES, type BackupPayload, type DemoMedia, type Plan, type Preferences, type Profile, type SessionRecord } from '@fc/contracts';
 import { CATALOG } from '@fc/content';
 import {
   applyDecision,
@@ -12,6 +12,7 @@ import {
 } from '@fc/planner';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Proposal } from './domain/adaptation';
+import { buildBackup, readBackupData, restoreBackup } from './domain/backup';
 import { newId } from './domain/ids';
 import { toProfile, type OnboardingDraft } from './domain/onboarding';
 import { silentPlatform, type SessionPlatform } from './domain/session';
@@ -38,6 +39,9 @@ interface AppStateValue extends AppData {
   updatePreferences(patch: Partial<Preferences>): Promise<void>;
   today(): string;
   resetAll(): Promise<void>;
+  backupPayload(appVersion: string): Promise<BackupPayload | undefined>;
+  /** Replaces all local data; the payload is validated again before anything is wiped. */
+  restoreFromBackup(payload: BackupPayload): Promise<void>;
 }
 
 const AppStateContext = createContext<AppStateValue | null>(null);
@@ -62,24 +66,28 @@ export function AppStateProvider({
   const [data, setData] = useState<AppData>({ ready: false, sessions: [] });
   const today = useCallback(() => localDateOf(clock.nowUtcMs(), clock.timezone()), [clock]);
 
+  const load = useCallback(async (): Promise<AppData> => {
+    const profile = (await repository.listAll('profiles'))[0];
+    const plans = profile ? await repository.list('plans', profile.id) : [];
+    const sessions = profile ? await repository.list('sessions', profile.id) : [];
+    plans.sort((a, b) => b.revision - a.revision);
+    let plan = plans[0];
+    if (plan && profile && needsReplan(plan, today())) {
+      plan = replan({ plan, profile, catalog: CATALOG, fromDate: today(), history: sessions });
+      await repository.save('plans', plan);
+    }
+    return { ready: true, ...(profile ? { profile } : {}), ...(plan ? { plan } : {}), sessions };
+  }, [repository, today]);
+
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
-      const profile = (await repository.listAll('profiles'))[0];
-      const plans = profile ? await repository.list('plans', profile.id) : [];
-      const sessions = profile ? await repository.list('sessions', profile.id) : [];
-      plans.sort((a, b) => b.revision - a.revision);
-      let plan = plans[0];
-      if (plan && profile && needsReplan(plan, today())) {
-        plan = replan({ plan, profile, catalog: CATALOG, fromDate: today(), history: sessions });
-        await repository.save('plans', plan);
-      }
-      if (!cancelled) setData({ ready: true, ...(profile ? { profile } : {}), ...(plan ? { plan } : {}), sessions });
-    })();
+    void load().then((loaded) => {
+      if (!cancelled) setData(loaded);
+    });
     return () => {
       cancelled = true;
     };
-  }, [repository, today]);
+  }, [load]);
 
   const completeOnboarding = useCallback(
     async (draft: OnboardingDraft) => {
@@ -137,6 +145,22 @@ export function AppStateProvider({
     setData({ ready: true, sessions: [] });
   }, [repository]);
 
+  const backupPayload = useCallback(
+    async (appVersion: string) => {
+      const stored = await readBackupData(repository);
+      return stored && buildBackup(stored, { createdAtUtc: toIsoUtc(clock.nowUtcMs()), appVersion });
+    },
+    [clock, repository],
+  );
+
+  const restoreFromBackup = useCallback(
+    async (payload: BackupPayload) => {
+      await restoreBackup(repository, payload);
+      setData(await load());
+    },
+    [load, repository],
+  );
+
   const updatePreferences = useCallback(
     async (patch: Partial<Preferences>) => {
       if (!data.profile) return;
@@ -152,8 +176,20 @@ export function AppStateProvider({
   );
 
   const value = useMemo(
-    () => ({ ...data, platform, clock, completeOnboarding, saveSession, applyProposal, updatePreferences, today, resetAll }),
-    [data, platform, clock, completeOnboarding, saveSession, applyProposal, updatePreferences, today, resetAll],
+    () => ({
+      ...data,
+      platform,
+      clock,
+      completeOnboarding,
+      saveSession,
+      applyProposal,
+      updatePreferences,
+      today,
+      resetAll,
+      backupPayload,
+      restoreFromBackup,
+    }),
+    [data, platform, clock, completeOnboarding, saveSession, applyProposal, updatePreferences, today, resetAll, backupPayload, restoreFromBackup],
   );
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }

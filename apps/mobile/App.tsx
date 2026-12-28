@@ -3,6 +3,7 @@ import { createTranslator } from '@fc/i18n';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { version } from './package.json';
+import { androidBackupCrypto, androidFileExchange, androidPdfExporter } from './src/documents';
 import { openEncryptedStorage } from './src/storage';
 import { androidPlatform } from './src/platform';
 import { AndroidVideoSurface } from './src/video';
@@ -37,7 +38,16 @@ export default function App() {
     );
   }
   return (
-    <AppRoot appVersion={version} repository={repository} clock={deviceClock} platform={androidPlatform} video={AndroidVideoSurface} />
+    <AppRoot
+      appVersion={version}
+      repository={repository}
+      clock={deviceClock}
+      platform={androidPlatform}
+      video={AndroidVideoSurface}
+      pdfExporter={androidPdfExporter}
+      backupCrypto={androidBackupCrypto}
+      fileExchange={androidFileExchange}
+    />
   );
 }
 

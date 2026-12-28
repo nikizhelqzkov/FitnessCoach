@@ -6,8 +6,14 @@ import { ChoiceList } from '../components/forms';
 import { Banner, Body, Button, Card, Heading, Screen, Title } from '../components/ui';
 import { useI18n } from '../i18n';
 import { useAppState, useDemoMedia } from '../state';
+import { BackupSection } from './BackupSection';
 
-export function WelcomeScreen({ onStart, onBrowse }: Readonly<{ onStart: () => void; onBrowse: () => void }>) {
+export function WelcomeScreen({
+  appVersion,
+  onStart,
+  onBrowse,
+  onRestored,
+}: Readonly<{ appVersion: string; onStart: () => void; onBrowse: () => void; onRestored: () => void }>) {
   const { t } = useI18n();
   return (
     <Screen>
@@ -15,6 +21,7 @@ export function WelcomeScreen({ onStart, onBrowse }: Readonly<{ onStart: () => v
       <Body>{t('screens.today.intro')}</Body>
       <Button label={t('screens.today.startSurvey')} onPress={onStart} />
       <Button variant="secondary" label={t('screens.today.browse')} onPress={onBrowse} />
+      <BackupSection appVersion={appVersion} onRestored={onRestored} />
       <Card>
         <Body muted>{t('safety.emergency')}</Body>
       </Card>
@@ -101,6 +108,7 @@ export function ProfileScreen({ appVersion, onEdit, onDeleted }: Readonly<{ appV
         )}
       </Card>
       {HAS_DRAFT_CONTENT && <Banner>{t('app.demoContent')}</Banner>}
+      <BackupSection appVersion={appVersion} />
       <Body>{t('screens.profile.privacy')}</Body>
       <Button variant="danger" label={t('screens.profile.deleteAll')} onPress={confirmDelete} />
     </Screen>

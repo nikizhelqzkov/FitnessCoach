@@ -104,6 +104,38 @@ export function NumberField({
   );
 }
 
+/** Hidden input without autocorrect, autofill or suggestions – the value must never leave the screen. */
+export function SecretField({
+  label,
+  value,
+  onChangeText,
+  hint,
+}: Readonly<{
+  label: string;
+  value: string;
+  onChangeText: (s: string) => void;
+  hint?: string;
+}>) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChangeText}
+        secureTextEntry
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="off"
+        importantForAutofill="no"
+        spellCheck={false}
+        style={[styles.input, styles.secret]}
+      />
+      {hint ? <Text style={styles.description}>{hint}</Text> : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
   chip: {
@@ -155,5 +187,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   inputError: { borderColor: colors.danger },
+  secret: { fontSize: type.body },
   error: { color: colors.danger, fontSize: type.small },
 });

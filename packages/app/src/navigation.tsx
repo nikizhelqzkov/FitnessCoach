@@ -85,7 +85,12 @@ export function RootNavigator({ appVersion }: Readonly<{ appVersion: string }>) 
         screenOptions={{ headerTintColor: colors.primary, headerBackButtonDisplayMode: 'minimal' }}>
         <Stack.Screen name="Welcome" options={{ headerShown: false }}>
           {({ navigation }) => (
-            <WelcomeScreen onStart={() => navigation.navigate('Onboarding')} onBrowse={() => navigation.navigate('Library')} />
+            <WelcomeScreen
+              appVersion={appVersion}
+              onStart={() => navigation.navigate('Onboarding')}
+              onBrowse={() => navigation.navigate('Library')}
+              onRestored={() => navigation.reset({ index: 0, routes: [{ name: 'Tabs' }] })}
+            />
           )}
         </Stack.Screen>
         <Stack.Screen name="Tabs" options={{ headerShown: false }}>

@@ -1,9 +1,11 @@
-import { AppRoot, Repository, colors, type Clock } from '@fc/app';
+import { AppRoot, BACKUP_EXTENSION, Repository, colors, type Clock } from '@fc/app';
 import { createTranslator } from '@fc/i18n';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { version } from '../package.json';
+import { WebBackupCrypto } from './backupCrypto';
 import { browserPlatform } from './browser';
+import { browserFileExchange, iframePdfExporter } from './documents';
 import { registerServiceWorker } from './offline';
 import { OfflineStatus } from './OfflineStatus';
 import { openWebStorage } from './storage';
@@ -18,6 +20,10 @@ const deviceClock: Clock = {
 
 const platform = browserPlatform();
 const registration = import.meta.env.PROD ? registerServiceWorker(import.meta.env.BASE_URL) : undefined;
+const pdfExporter = iframePdfExporter(document);
+const fileExchange = browserFileExchange(document, [BACKUP_EXTENSION]);
+// WebCrypto exists only in secure contexts (HTTPS or localhost); without it the backup section stays hidden.
+const backupCrypto = globalThis.crypto?.subtle ? new WebBackupCrypto(globalThis.crypto) : undefined;
 
 export function App() {
   const [repository, setRepository] = useState<Repository>();
@@ -38,7 +44,19 @@ export function App() {
       </View>
     );
   } else if (repository) {
-    content = <AppRoot appVersion={version} repository={repository} clock={deviceClock} platform={platform} video={WebVideoSurface} locale={LOCALE} />;
+    content = (
+      <AppRoot
+        appVersion={version}
+        repository={repository}
+        clock={deviceClock}
+        platform={platform}
+        video={WebVideoSurface}
+        pdfExporter={pdfExporter}
+        fileExchange={fileExchange}
+        {...(backupCrypto ? { backupCrypto } : {})}
+        locale={LOCALE}
+      />
+    );
   } else {
     content = (
       <View style={styles.center}>

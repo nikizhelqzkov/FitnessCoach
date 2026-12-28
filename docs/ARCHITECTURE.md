@@ -60,6 +60,8 @@ flowchart LR
 | `WearBridge` | Wear Data Layer (MessageClient/DataClient) | няма | протоколни фикстури |
 | `HealthStore` | Health Connect | няма | — |
 | `VideoSurface` | Fabric компонент `FcVideoView` (MediaPlayer + TextureView, assets) | `<video muted loop playsinline>` | фиктивен компонент |
+| `BackupCrypto` | `javax.crypto` PBKDF2WithHmacSHA256 + AES/GCM (TurboModule `FcBackupCrypto`) | WebCrypto (същият формат) | WebCrypto в Node + обща фикстура |
+| `FileExchange` | Storage Access Framework (TurboModule `FcFiles`) | Blob + `<a download>`, `<input type=file>` | фиктивен |
 
 ## Данни
 
