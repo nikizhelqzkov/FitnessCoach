@@ -5,7 +5,7 @@ import { FREE_WEIGHTS } from './exercises/free-weights';
 import { CARDIO, MACHINES } from './exercises/machines-cardio';
 import { COOLDOWN, WARMUP } from './exercises/warmup-cooldown';
 
-export const CATALOG_VERSION = '2026.12.27-draft.1';
+export const CATALOG_VERSION = '2026.12.28.1';
 
 export const EXERCISES: readonly ExerciseCard[] = [
   ...BODYWEIGHT,
@@ -18,6 +18,10 @@ export const EXERCISES: readonly ExerciseCard[] = [
 ];
 
 export const CATALOG: Catalog = { catalogVersion: CATALOG_VERSION, exercises: [...EXERCISES] };
+
+export const HAS_DRAFT_CONTENT = EXERCISES.some((e) => e.reviewStatus === 'draft');
+
+export { VIDEOS, videoFor } from './videos';
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 

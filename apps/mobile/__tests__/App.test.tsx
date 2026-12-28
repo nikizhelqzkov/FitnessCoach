@@ -48,14 +48,14 @@ test('with a saved profile and plan the app opens on Today with the planned work
   await ReactTestRenderer.act(async () => tree.unmount());
 });
 
-test('exercise library lists every catalog card with the demo-content banner', async () => {
+test('exercise library lists every catalog card; reviewed catalog shows no demo banner', async () => {
   const tree = await render(
     <I18nProvider locale="bg">
       <ExerciseLibraryScreen onOpen={() => undefined} />
     </I18nProvider>,
   );
   const all = texts(tree.root);
-  expect(all).toContain('Демонстрационно съдържание – непроверено от треньор');
+  expect(all).not.toContain('Демонстрационно съдържание – непроверено от треньор');
   expect(all).toContain('Лицева опора на стена');
   const buttons = tree.root.findAll((n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function');
   expect(buttons.length).toBeGreaterThanOrEqual(EXERCISES.length);

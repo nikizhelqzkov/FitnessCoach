@@ -5,3 +5,4 @@ export * from './plan';
 export * from './session';
 export * from './watch';
 export * from './backup';
+export * from './media';

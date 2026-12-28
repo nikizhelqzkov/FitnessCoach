@@ -3,7 +3,7 @@ import { getExercise } from '@fc/content';
 import { createStrengthRuntime, reduceStrength, restStatus, type StrengthCommand, type StrengthRuntime } from '@fc/planner';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ExerciseFigure } from '../../components/ExerciseFigure';
+import { ExerciseDemo } from '../../components/ExerciseDemo';
 import { Chips } from '../../components/forms';
 import { Banner, Body, Button, Card, Heading, Row, Screen } from '../../components/ui';
 import { formatClock } from '../../domain/session';
@@ -151,7 +151,7 @@ export function StrengthRunner({ sets: initialSets, tone, onEnd }: { sets: SetSt
       {prev && <Body muted>{t('session.previousSet', { reps: prev.reps, load: prev.load !== undefined ? t('common.kg', { value: prev.load }) : '–' })}</Body>}
       {card && (
         <Card style={styles.figureCard}>
-          <ExerciseFigure media={card.media} size={160} label={name} />
+          <ExerciseDemo card={card} size={160} />
         </Card>
       )}
       <Row>

@@ -3,7 +3,7 @@ import { getExercise } from '@fc/content';
 import { createTimedRuntime, cuesBetween, progressTimed, reduceTimed, type TimedCommand, type TimedRuntime } from '@fc/planner';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { ExerciseFigure } from '../../components/ExerciseFigure';
+import { ExerciseDemo } from '../../components/ExerciseDemo';
 import { Banner, Body, Button, Row, Screen } from '../../components/ui';
 import { cuePhrase, formatClock } from '../../domain/session';
 import { useTicker } from '../../hooks';
@@ -113,7 +113,7 @@ export function TimedRunner({
       {rt.state === 'paused' && <Banner>{t('session.paused')}</Banner>}
       {card && (
         <View style={styles.figure}>
-          <ExerciseFigure media={card.media} size={200} animated={running && isWork} label={localize(card.name, locale)} />
+          <ExerciseDemo card={card} size={200} animated={running && isWork} />
           <Text style={styles.name}>{localize(card.name, locale)}</Text>
           <Body muted>{localize(card.cues[0], locale)}</Body>
         </View>

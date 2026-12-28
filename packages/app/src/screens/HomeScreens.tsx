@@ -1,10 +1,11 @@
-import { CATALOG_VERSION } from '@fc/content';
+import { CATALOG_VERSION, EXERCISES, HAS_DRAFT_CONTENT, VIDEOS } from '@fc/content';
 import { RULES_VERSION } from '@fc/planner';
 import React from 'react';
 import { Alert } from 'react-native';
+import { ChoiceList } from '../components/forms';
 import { Banner, Body, Button, Card, Heading, Screen, Title } from '../components/ui';
 import { useI18n } from '../i18n';
-import { useAppState } from '../state';
+import { useAppState, useDemoMedia } from '../state';
 
 export function WelcomeScreen({ onStart, onBrowse }: { onStart: () => void; onBrowse: () => void }) {
   const { t } = useI18n();
@@ -59,7 +60,8 @@ export function ProgressScreen() {
 
 export function ProfileScreen({ appVersion, onEdit, onDeleted }: { appVersion: string; onEdit: () => void; onDeleted: () => void }) {
   const { t } = useI18n();
-  const { resetAll } = useAppState();
+  const { resetAll, updatePreferences } = useAppState();
+  const demoMedia = useDemoMedia();
   const confirmDelete = () =>
     Alert.alert(t('screens.profile.deleteAll'), t('screens.profile.deleteConfirm'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -81,7 +83,21 @@ export function ProfileScreen({ appVersion, onEdit, onDeleted }: { appVersion: s
           {t('screens.profile.catalog')}: {CATALOG_VERSION}
         </Body>
       </Card>
-      <Banner>{t('app.demoContent')}</Banner>
+      <Card>
+        <Heading>{t('screens.profile.demoMedia')}</Heading>
+        <ChoiceList
+          options={[
+            { value: 'video' as const, label: t('screens.profile.demoVideo'), description: t('screens.profile.demoVideoHint') },
+            { value: 'illustration' as const, label: t('screens.profile.demoIllustration'), description: t('screens.profile.demoIllustrationHint') },
+          ]}
+          selected={[demoMedia]}
+          onToggle={(v) => void updatePreferences({ demoMedia: v })}
+        />
+        {demoMedia === 'video' && (
+          <Body muted>{t('screens.profile.demoVideoCoverage', { count: VIDEOS.filter((v) => v.status !== 'rejected').length, total: EXERCISES.length })}</Body>
+        )}
+      </Card>
+      {HAS_DRAFT_CONTENT && <Banner>{t('app.demoContent')}</Banner>}
       <Body>{t('screens.profile.privacy')}</Body>
       <Button variant="danger" label={t('screens.profile.deleteAll')} onPress={confirmDelete} />
     </Screen>

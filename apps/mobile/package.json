@@ -54,7 +54,7 @@
   },
   "codegenConfig": {
     "name": "FcSpecs",
-    "type": "modules",
+    "type": "all",
     "jsSrcsDir": "specs",
     "android": {
       "javaPackageName": "bg.fitnesscoach.family.specs"

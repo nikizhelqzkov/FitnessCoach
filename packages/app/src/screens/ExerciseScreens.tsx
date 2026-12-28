@@ -1,7 +1,8 @@
 import { localize, type ExerciseCard } from '@fc/contracts';
-import { EXERCISES, getExercise } from '@fc/content';
+import { EXERCISES, getExercise, HAS_DRAFT_CONTENT } from '@fc/content';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ExerciseDemo } from '../components/ExerciseDemo';
 import { ExerciseFigure } from '../components/ExerciseFigure';
 import { Banner, Body, Card, Heading, Screen, Title } from '../components/ui';
 import { useI18n } from '../i18n';
@@ -14,7 +15,7 @@ export function ExerciseLibraryScreen({ onOpen }: { onOpen: (id: string) => void
   return (
     <Screen underHeader>
       <Body muted>{t('screens.library.count', { count: EXERCISES.length })}</Body>
-      <Banner>{t('app.demoContent')}</Banner>
+      {HAS_DRAFT_CONTENT && <Banner>{t('app.demoContent')}</Banner>}
       {CATEGORY_ORDER.map((cat) => (
         <View key={cat} style={styles.section}>
           <Heading>{t(`categories.${cat}`)}</Heading>
@@ -56,7 +57,7 @@ export function ExerciseDetailScreen({ id, onOpen }: { id: string; onOpen: (id: 
       <Title>{name}</Title>
       {card.reviewStatus === 'draft' && <Banner>{t('app.demoContent')}</Banner>}
       <Card style={styles.figureCard}>
-        <ExerciseFigure media={card.media} size={260} label={t('screens.exercise.illustration', { name })} />
+        <ExerciseDemo card={card} size={260} />
       </Card>
       <Body>{localize(card.description, locale)}</Body>
       <Body muted>

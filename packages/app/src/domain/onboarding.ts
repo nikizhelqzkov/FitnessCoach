@@ -12,7 +12,7 @@ import type {
   TrainingStyle,
   WeightExperience,
 } from '@fc/contracts';
-import { Profile as ProfileSchema, SUPPORT_EQUIPMENT } from '@fc/contracts';
+import { DEFAULT_PREFERENCES, Profile as ProfileSchema, SUPPORT_EQUIPMENT } from '@fc/contracts';
 
 export type StyleChoice = TrainingStyle | 'suggest';
 
@@ -135,11 +135,16 @@ export function resolvedStyle(d: OnboardingDraft): TrainingStyle | undefined {
   return d.styleChoice;
 }
 
-export function toProfile(d: OnboardingDraft, meta: { id: string; nowUtc: string; timezone: string }): Profile {
+/** Builds the profile from answers; fields the questionnaire does not ask about survive an edit. */
+export function toProfile(
+  d: OnboardingDraft,
+  meta: { id: string; nowUtc: string; timezone: string; previous?: Profile },
+): Profile {
+  const prev = meta.previous;
   return ProfileSchema.parse({
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: meta.id,
-    createdAtUtc: meta.nowUtc,
+    createdAtUtc: prev?.createdAtUtc ?? meta.nowUtc,
     updatedAtUtc: meta.nowUtc,
     locale: 'bg',
     timezone: meta.timezone,
@@ -150,7 +155,7 @@ export function toProfile(d: OnboardingDraft, meta: { id: string; nowUtc: string
     styleSuggested: d.styleChoice === 'suggest',
     commandTone: d.commandTone,
     weightExperience: d.weightExperience,
-    knownExerciseIds: [],
+    knownExerciseIds: prev?.knownExerciseIds ?? [],
     ...(d.heightCm !== undefined ? { heightCm: d.heightCm } : {}),
     ...(d.weightKg !== undefined ? { weightKg: d.weightKg } : {}),
     ...(d.targetWeightChangeKg !== undefined ? { targetWeightChangeKg: d.targetWeightChangeKg } : {}),
@@ -165,6 +170,7 @@ export function toProfile(d: OnboardingDraft, meta: { id: string; nowUtc: string
     ),
     schedule: [...d.schedule].sort((a, b) => a.weekday - b.weekday),
     tracking: d.tracking,
-    loadSteps: {},
+    loadSteps: prev?.loadSteps ?? {},
+    preferences: prev?.preferences ?? DEFAULT_PREFERENCES,
   });
 }

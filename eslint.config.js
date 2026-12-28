@@ -11,6 +11,8 @@ export default tseslint.config(
       'apps/mobile/vendor/**',
       'apps/web-family/dist/**',
       'artifacts/**',
+      'tools/media/.venv/**',
+      'tools/media/out/**',
     ],
   },
   js.configs.recommended,

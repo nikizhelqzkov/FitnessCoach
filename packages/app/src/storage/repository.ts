@@ -2,9 +2,11 @@ import { SCHEMAS, type Collection, type EntityOf, type RawRecord, type StorageAd
 
 type Migration = (old: Record<string, unknown>) => Record<string, unknown>;
 
-/** Per collection: migrations[n] upgrades schemaVersion n → n+1. Empty while every record is v1. */
+/** Per collection: migrations[n] upgrades schemaVersion n → n+1. */
 export const MIGRATIONS: Record<Collection, Record<number, Migration>> = {
-  profiles: {},
+  profiles: {
+    1: (old) => ({ ...old, schemaVersion: 2, preferences: { demoMedia: 'video' } }),
+  },
   plans: {},
   sessions: {},
   measurements: {},
@@ -12,7 +14,7 @@ export const MIGRATIONS: Record<Collection, Record<number, Migration>> = {
 };
 
 export const CURRENT_VERSION: Record<Collection, number> = {
-  profiles: 1,
+  profiles: 2,
   plans: 1,
   sessions: 1,
   measurements: 1,

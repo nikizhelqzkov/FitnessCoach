@@ -39,7 +39,7 @@ describe('PDF HTML', () => {
     expect(mmss(125_000)).toBe('02:05');
   });
 
-  it('week PDF: A4, Cyrillic, schedule, interval timeline to 15:00, strength sets with blanks, demo banner', () => {
+  it('week PDF: A4, Cyrillic, schedule, interval timeline to 15:00, strength sets with blanks, demo banner only for drafts', () => {
     const html = renderWeekPdf(plan(), '2027-01-04', ctx);
     expect(html).toContain('size: A4');
     expect(html).toContain('<html lang="bg">');
@@ -47,7 +47,15 @@ describe('PDF HTML', () => {
     expect(html).toContain('14:00–15:00');
     expect(html).toContain('Серии × повторения');
     expect(html).toContain('class="blank"');
-    expect(html).toContain('Демонстрационно съдържание');
+    expect(html).not.toContain('Демонстрационно съдържание');
+    const draftCtx: PdfContext = {
+      ...ctx,
+      exercise: (id) => {
+        const c = getExercise(id);
+        return c && { ...c, reviewStatus: 'draft' };
+      },
+    };
+    expect(renderWeekPdf(plan(), '2027-01-04', draftCtx)).toContain('Демонстрационно съдържание');
     expect(html).toContain('Правила за спиране');
     expect(html).not.toMatch(/undefined|NaN/);
   });

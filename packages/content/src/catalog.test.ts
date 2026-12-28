@@ -26,8 +26,8 @@ describe('exercise catalog', () => {
     }
   });
 
-  it('marks every card as draft until the trainer review', () => {
-    expect(EXERCISES.every((e) => e.reviewStatus === 'draft')).toBe(true);
+  it('card texts and illustrations are approved by the trainer (owner, 2026-12-28)', () => {
+    expect(EXERCISES.every((e) => e.reviewStatus === 'reviewed')).toBe(true);
   });
 
   it('floor-only positions are tagged as floor', () => {

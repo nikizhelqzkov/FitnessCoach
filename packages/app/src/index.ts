@@ -1,5 +1,6 @@
 export { AppRoot } from './AppRoot';
 export { ExerciseFigure } from './components/ExerciseFigure';
+export { ExerciseDemo, VideoSurfaceProvider, type VideoSurface, type VideoSurfaceProps } from './components/ExerciseDemo';
 export { I18nProvider, useI18n } from './i18n';
 export { colors, spacing, type, touch, figurePalette } from './theme';
 export { AppStateProvider, useAppState, type Clock } from './state';

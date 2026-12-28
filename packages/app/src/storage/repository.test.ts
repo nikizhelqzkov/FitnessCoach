@@ -33,8 +33,16 @@ describe('Repository', () => {
     await expect(new Repository(adapter).get('sessions', 'x')).rejects.toMatchObject({ code: 'future_version' });
   });
 
-  it('migrations table starts empty for v1 and wipeAll deletes everything', async () => {
-    expect(Object.values(MIGRATIONS).every((m) => Object.keys(m).length === 0)).toBe(true);
+  it('migrates a v1 profile written by the first release to v2 with default preferences', async () => {
+    const adapter = new MemoryStorage();
+    const { preferences: _dropped, ...v2 } = makeProfile();
+    const v1 = { ...v2, schemaVersion: 1 };
+    await adapter.put('profiles', { id: v1.id, profileId: v1.id, schemaVersion: 1, updatedAtUtc: v1.updatedAtUtc, json: JSON.stringify(v1) });
+    expect(await new Repository(adapter).get('profiles', v1.id)).toEqual(makeProfile());
+  });
+
+  it('wipeAll deletes everything', async () => {
+    expect(MIGRATIONS.sessions).toEqual({});
     const repo = new Repository(new MemoryStorage());
     await repo.save('sessions', session);
     await repo.wipeAll();

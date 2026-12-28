@@ -23,9 +23,9 @@ export type CardInput = Omit<ExerciseCard, Defaults | 'media'> &
 
 export function card(input: CardInput): ExerciseCard {
   return {
-    version: 1,
+    version: 2,
     kind: 'main',
-    reviewStatus: 'draft',
+    reviewStatus: 'reviewed',
     impact: 'none',
     noise: 'quiet',
     setupSec: 10,

@@ -1,0 +1,11 @@
+# Snyk (https://snyk.io) policy file
+version: v1.25.0
+ignore:
+  SNYK-JS-PICOMATCH-23050693:
+    - '*':
+        reason: >-
+          No fixed picomatch release exists (all versions affected). Reachable only from dev tooling
+          (Metro file watching, Jest, chokidar) on the developer Mac with trusted local globs; not shipped in the app.
+          Re-check when a fix is published.
+        expires: 2027-03-31T00:00:00.000Z
+        created: 2026-12-28T00:00:00.000Z

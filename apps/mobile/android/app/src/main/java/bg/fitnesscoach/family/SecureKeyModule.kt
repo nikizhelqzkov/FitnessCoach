@@ -1,12 +1,8 @@
 package bg.fitnesscoach.family
 
 import bg.fitnesscoach.family.specs.NativeSecureKeySpec
-import com.facebook.react.BaseReactPackage
-import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
-import com.facebook.react.module.model.ReactModuleInfo
-import com.facebook.react.module.model.ReactModuleInfoProvider
 
 class SecureKeyModule(context: ReactApplicationContext) : NativeSecureKeySpec(context) {
   private val store = DatabaseKeyStore(context)
@@ -32,20 +28,5 @@ class SecureKeyModule(context: ReactApplicationContext) : NativeSecureKeySpec(co
 
   companion object {
     const val NAME = "FcSecureKey"
-  }
-}
-
-class FitnessCoachPackage : BaseReactPackage() {
-  override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? =
-    when (name) {
-      SecureKeyModule.NAME -> SecureKeyModule(reactContext)
-      SessionSupportModule.NAME -> SessionSupportModule(reactContext)
-      else -> null
-    }
-
-  override fun getReactModuleInfoProvider(): ReactModuleInfoProvider = ReactModuleInfoProvider {
-    listOf(SecureKeyModule.NAME, SessionSupportModule.NAME).associateWith { name ->
-      ReactModuleInfo(name, name, false, false, false, true)
-    }
   }
 }

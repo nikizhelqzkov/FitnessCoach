@@ -1,5 +1,5 @@
 import { localize, type ExerciseCard, type PlanDay, type Workout } from '@fc/contracts';
-import { getExercise } from '@fc/content';
+import { getExercise, HAS_DRAFT_CONTENT } from '@fc/content';
 import { addDays, daysBetween, isoWeekday, type GenerateResult } from '@fc/planner';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -82,7 +82,7 @@ export function ResultScreen({
     <Screen underHeader>
       <Title>{t('onboarding.result.title')}</Title>
       {plan.reasonCodes.includes('safety_unsure') && <Banner>{t('safety.cautionBody')}</Banner>}
-      <Banner>{t('app.demoContent')}</Banner>
+      {HAS_DRAFT_CONTENT && <Banner>{t('app.demoContent')}</Banner>}
       {firstWeek.map((d) => (d.workout ? <WorkoutSummary key={d.date} day={d} /> : <Body key={d.date} muted>{dayLine(d, t)}</Body>))}
       <Button label={t('onboarding.result.start')} onPress={onStart} />
       <Button variant="secondary" label={t('onboarding.result.edit')} onPress={onEdit} />

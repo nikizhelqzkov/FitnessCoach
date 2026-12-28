@@ -1,4 +1,4 @@
-import type { Plan, Profile, SessionRecord } from '@fc/contracts';
+import { DEFAULT_PREFERENCES, type DemoMedia, type Plan, type Preferences, type Profile, type SessionRecord } from '@fc/contracts';
 import { CATALOG } from '@fc/content';
 import {
   applyDecision,
@@ -35,6 +35,7 @@ interface AppStateValue extends AppData {
   completeOnboarding(draft: OnboardingDraft): Promise<GenerateResult>;
   saveSession(record: SessionRecord): Promise<void>;
   applyProposal(proposal: Proposal): Promise<void>;
+  updatePreferences(patch: Partial<Preferences>): Promise<void>;
   today(): string;
   resetAll(): Promise<void>;
 }
@@ -82,7 +83,12 @@ export function AppStateProvider({
   const completeOnboarding = useCallback(
     async (draft: OnboardingDraft) => {
       const nowUtc = toIsoUtc(clock.nowUtcMs());
-      const profile = toProfile(draft, { id: data.profile?.id ?? newId(), nowUtc, timezone: clock.timezone() });
+      const profile = toProfile(draft, {
+        id: data.profile?.id ?? newId(),
+        nowUtc,
+        timezone: clock.timezone(),
+        ...(data.profile ? { previous: data.profile } : {}),
+      });
       await repository.save('profiles', profile);
       const result = generatePlan({
         profile,
@@ -130,9 +136,23 @@ export function AppStateProvider({
     setData({ ready: true, sessions: [] });
   }, [repository]);
 
+  const updatePreferences = useCallback(
+    async (patch: Partial<Preferences>) => {
+      if (!data.profile) return;
+      const profile: Profile = {
+        ...data.profile,
+        preferences: { ...data.profile.preferences, ...patch },
+        updatedAtUtc: toIsoUtc(clock.nowUtcMs()),
+      };
+      await repository.save('profiles', profile);
+      setData((prev) => ({ ...prev, profile }));
+    },
+    [clock, data.profile, repository],
+  );
+
   const value = useMemo(
-    () => ({ ...data, platform, clock, completeOnboarding, saveSession, applyProposal, today, resetAll }),
-    [data, platform, clock, completeOnboarding, saveSession, applyProposal, today, resetAll],
+    () => ({ ...data, platform, clock, completeOnboarding, saveSession, applyProposal, updatePreferences, today, resetAll }),
+    [data, platform, clock, completeOnboarding, saveSession, applyProposal, updatePreferences, today, resetAll],
   );
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }
@@ -141,4 +161,9 @@ export function useAppState(): AppStateValue {
   const v = useContext(AppStateContext);
   if (!v) throw new Error('useAppState must be used inside AppStateProvider');
   return v;
+}
+
+/** Works outside the provider too (e.g. the catalog before onboarding). */
+export function useDemoMedia(): DemoMedia {
+  return useContext(AppStateContext)?.profile?.preferences.demoMedia ?? DEFAULT_PREFERENCES.demoMedia;
 }

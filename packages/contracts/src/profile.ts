@@ -76,8 +76,18 @@ export type Tracking = z.infer<typeof Tracking>;
 /** Available load steps per equipment, e.g. adjustable dumbbells [2, 4, 6, 8, 10]. */
 export const LoadSteps = z.record(z.string(), z.array(z.number().positive().max(500)).max(60));
 
+export const DemoMedia = z.enum(['video', 'illustration']);
+export type DemoMedia = z.infer<typeof DemoMedia>;
+
+export const Preferences = z.object({
+  demoMedia: DemoMedia,
+});
+export type Preferences = z.infer<typeof Preferences>;
+
+export const DEFAULT_PREFERENCES: Preferences = { demoMedia: 'video' };
+
 export const Profile = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   id: Uuid,
   createdAtUtc: IsoUtc,
   updatedAtUtc: IsoUtc,
@@ -105,5 +115,6 @@ export const Profile = z.object({
   schedule: z.array(ScheduleDay).max(7),
   tracking: Tracking,
   loadSteps: LoadSteps,
+  preferences: Preferences,
 });
 export type Profile = z.infer<typeof Profile>;

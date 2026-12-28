@@ -20,12 +20,13 @@ apps/
 packages/
   contracts/         zod схеми, типове, версии, JSON фикстури за TS/Kotlin/Swift
   planner/           генератор на план, адаптация, таймери (чисти редуктори), дати
-  content/           каталог упражнения (54 + загрявка/разпускане), статус draft/reviewed
+  content/           каталог упражнения (54 + загрявка/разпускане), статус draft/reviewed; media/ – AI клипове + videos.json
   figure/            параметрични анимирани фигури → примитиви → SVG / react-native-svg
   i18n/              BG (основен) и EN речници
   pdf/               HTML/CSS шаблон за PDF със защитено вмъкване на текст
   app/               общи екрани, състояние, адаптерни интерфейси (React Native + web)
-docs/                одит, архитектура, ръководства
+docs/                одит, архитектура, ръководства (MEDIA.md – AI видео)
+tools/media/         локално генериране на AI клипове (Python, Wan 2.2, Apache-2.0)
 ```
 
 ## Поток на данните
@@ -58,6 +59,7 @@ flowchart LR
 | `PdfExporter` | WebView + PrintManager → „Запази като PDF“ | `window.print()` | HTML snapshot |
 | `WearBridge` | Wear Data Layer (MessageClient/DataClient) | няма | протоколни фикстури |
 | `HealthStore` | Health Connect | няма | — |
+| `VideoSurface` | Fabric компонент `FcVideoView` (MediaPlayer + TextureView, assets) | `<video muted loop playsinline>` | фиктивен компонент |
 
 ## Данни
 

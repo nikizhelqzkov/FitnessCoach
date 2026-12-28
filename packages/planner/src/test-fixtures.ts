@@ -43,7 +43,7 @@ export const day = (weekday: number, locationId: string, minutes: number, mode: 
 
 export function makeProfile(overrides: Partial<Profile> = {}): Profile {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: '0b8f7c1e-4d2a-4c3b-9a1e-2f6d5c4b3a21',
     createdAtUtc: '2026-12-27T10:00:00.000Z',
     updatedAtUtc: '2026-12-27T10:00:00.000Z',
@@ -66,6 +66,7 @@ export function makeProfile(overrides: Partial<Profile> = {}): Profile {
     schedule: [day(1, 'home', 15), day(3, 'home', 15), day(6, 'home', 15)],
     tracking: { weight: false, waist: false, journal: false, watch: false },
     loadSteps: {},
+    preferences: { demoMedia: 'video' },
     ...overrides,
   };
 }

@@ -14,7 +14,12 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @fc/mobile typecheck",
     "lint": "eslint .",
     "verify": "pnpm typecheck && pnpm lint && pnpm test",
-    "content:report": "tsx scripts/content-report.ts"
+    "media:setup": "cd tools/media && UV_NATIVE_TLS=1 uv sync --frozen",
+    "media:download": "cd tools/media && HF_HUB_DISABLE_XET=1 .venv/bin/python download.py",
+    "media:generate": "cd tools/media && caffeinate -i .venv/bin/python generate.py",
+    "media:encode": "cd tools/media && .venv/bin/python encode.py",
+    "media:review": "cd tools/media && .venv/bin/python review.py && open out/review.html",
+    "media:status": "cd tools/media && .venv/bin/python status.py"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
