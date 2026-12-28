@@ -58,7 +58,7 @@ flowchart LR
 | `SessionEngine` | foreground service тип `health` (ACTIVITY_RECOGNITION), монотонен планиращ на сигнали, известие с пауза/стоп | активен екран + Wake Lock API, без обещание за фон | Kotlin тестове на графика, Jest с фиктивен двигател |
 | `PdfExporter` | WebView + PrintManager → „Запази като PDF“ | `window.print()` | HTML snapshot |
 | `WearBridge` | Wear Data Layer (MessageClient/DataClient) | няма | протоколни фикстури |
-| `HealthStore` | Health Connect | няма | — |
+| `HealthStore` | Health Connect (connect-client 1.1.0, `clientRecordId` + версия) | няма | съпоставяне в Vitest |
 | `VideoSurface` | Fabric компонент `FcVideoView` (MediaPlayer + TextureView, assets) | `<video muted loop playsinline>` | фиктивен компонент |
 | `BackupCrypto` | `javax.crypto` PBKDF2WithHmacSHA256 + AES/GCM (TurboModule `FcBackupCrypto`) | WebCrypto (същият формат) | WebCrypto в Node + обща фикстура |
 | `FileExchange` | Storage Access Framework (TurboModule `FcFiles`) | Blob + `<a download>`, `<input type=file>` | фиктивен |

@@ -7,7 +7,11 @@ import { Banner, Body, Button, Card, Heading, Screen, Title } from '../component
 import { useI18n } from '../i18n';
 import { useAppState, useDemoMedia } from '../state';
 import { BackupSection } from './BackupSection';
+import { FoodTodayCard } from './FoodScreen';
 import { LoadStepsSection } from './LoadStepsSection';
+import { MeasurementCard } from './MeasurementScreens';
+import { HealthSection, TrackingSection } from './TrackingSection';
+import { MEASUREMENT_TYPES, type MeasurementType } from '../domain/measurements';
 
 export function WelcomeScreen({
   appVersion,
@@ -30,17 +34,27 @@ export function WelcomeScreen({
   );
 }
 
-export function ProgressScreen({ onOpen }: Readonly<{ onOpen: (sessionId: string) => void }>) {
+export function ProgressScreen({
+  onOpen,
+  onMeasurement,
+  onFood,
+}: Readonly<{ onOpen: (sessionId: string) => void; onMeasurement: (type: MeasurementType) => void; onFood: () => void }>) {
   const { t } = useI18n();
-  const { sessions, plan } = useAppState();
+  const { sessions, plan, profile } = useAppState();
   const finished = [...sessions]
     .filter((s) => s.state === 'completed' || s.state === 'stopped')
     .sort((a, b) => b.localDate.localeCompare(a.localDate));
   const planned = plan?.days.filter((d) => d.kind === 'training').length ?? 0;
   const completed = finished.filter((s) => s.state === 'completed').length;
+  const tracked = MEASUREMENT_TYPES.filter((type) => profile?.tracking[type]);
   return (
     <Screen>
       <Title>{t('tabs.progress')}</Title>
+      {tracked.map((type) => (
+        <MeasurementCard key={type} type={type} onOpen={() => onMeasurement(type)} />
+      ))}
+      {profile?.tracking.journal && <FoodTodayCard onOpen={onFood} />}
+      {tracked.length > 0 || profile?.tracking.journal ? <Heading>{t('screens.progress.workouts')}</Heading> : null}
       {finished.length === 0 ? (
         <Body muted>{t('screens.progress.empty')}</Body>
       ) : (
@@ -110,6 +124,8 @@ export function ProfileScreen({ appVersion, onEdit, onDeleted }: Readonly<{ appV
         )}
       </Card>
       {HAS_DRAFT_CONTENT && <Banner>{t('app.demoContent')}</Banner>}
+      <TrackingSection />
+      <HealthSection />
       <LoadStepsSection />
       <BackupSection appVersion={appVersion} />
       <Body>{t('screens.profile.privacy')}</Body>

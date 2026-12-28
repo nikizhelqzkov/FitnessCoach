@@ -1,4 +1,6 @@
 <resources>
     <string name="notification_channel">Active workout</string>
     <string name="notification_title">Workout</string>
+    <string name="health_privacy_title">FitnessCoach and Health Connect</string>
+    <string name="health_privacy_body">Your data stays on this device. FitnessCoach has no account, server, ads or analytics.\n\nWhen you turn on “Sync with Health Connect” in Profile, the app writes finished workouts (type, start, end, name) and the weight you enter to Health Connect. Weight from other apps is read only when you tap “Import weight”; our own records are never imported again, and workouts from other apps are neither imported nor added up.\n\nYou can withdraw the permissions at any time – in Profile or in the Health Connect settings. Data already written to Health Connect is managed there.</string>
 </resources>

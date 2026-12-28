@@ -10,7 +10,9 @@ export const MIGRATIONS: Record<Collection, Record<number, Migration>> = {
   plans: {},
   sessions: {},
   measurements: {},
-  food: {},
+  food: {
+    1: (old) => ({ ...old, schemaVersion: 2 }),
+  },
   templates: {},
   checkpoints: {},
 };
@@ -20,7 +22,7 @@ export const CURRENT_VERSION: Record<Collection, number> = {
   plans: 1,
   sessions: 1,
   measurements: 1,
-  food: 1,
+  food: 2,
   templates: 1,
   checkpoints: 1,
 };

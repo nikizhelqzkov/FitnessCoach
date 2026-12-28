@@ -3,11 +3,14 @@ import {
   DEFAULT_PREFERENCES,
   type BackupPayload,
   type DemoMedia,
+  type FoodEntry,
+  type Measurement,
   type Plan,
   type Preferences,
   type Profile,
   type SessionCheckpoint,
   type SessionRecord,
+  type Tracking,
   type WorkoutTemplate,
 } from '@fc/contracts';
 import { CATALOG } from '@fc/content';
@@ -27,12 +30,15 @@ import {
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Proposal } from './domain/adaptation';
 import { buildBackup, readBackupData, restoreBackup } from './domain/backup';
+import type { HealthStore } from './domain/health';
 import { newId } from './domain/ids';
 import { recordFromCheckpoint } from './domain/liveSession';
 import { toProfile, type OnboardingDraft } from './domain/onboarding';
 import { silentPlatform, type SessionPlatform } from './domain/session';
 import type { SessionEngine } from './domain/sessionEngine';
 import type { WearBridge } from './domain/watch';
+import { useHealthSync, type HealthSync } from './healthSync';
+import { useJournalActions, type JournalActions } from './journalState';
 import { StorageError, type Repository } from './storage/repository';
 import { useWatchResults } from './watchSync';
 
@@ -42,9 +48,13 @@ export interface AppData {
   plan?: Plan;
   sessions: SessionRecord[];
   templates: WorkoutTemplate[];
+  measurements: Measurement[];
+  food: FoodEntry[];
   /** An unfinished session left behind when the app was closed or killed. */
   checkpoint?: SessionCheckpoint;
 }
+
+const EMPTY: Omit<AppData, 'ready'> = { sessions: [], templates: [], measurements: [], food: [] };
 
 export interface Clock {
   nowUtcMs(): number;
@@ -63,18 +73,24 @@ interface TemplateActions {
   deleteTemplate(id: string): Promise<void>;
 }
 
-interface AppStateValue extends AppData, CheckpointActions, TemplateActions {
+interface AppStateValue extends AppData, CheckpointActions, TemplateActions, JournalActions {
   platform: SessionPlatform;
   /** Android foreground service for cues with the screen off; absent on web and in tests. */
   engine?: SessionEngine;
   /** Link to a paired watch; absent where there is none. */
   wear?: WearBridge;
+  /** Health Connect sync; absent where the platform has none. */
+  health?: HealthSync;
   clock: Clock;
   completeOnboarding(draft: OnboardingDraft): Promise<GenerateResult>;
   saveSession(record: SessionRecord): Promise<void>;
   applyProposal(proposal: Proposal): Promise<void>;
   updatePreferences(patch: Partial<Preferences>): Promise<void>;
   updateLoadSteps(loadSteps: Profile['loadSteps']): Promise<void>;
+  /** Turns tracking modules on or off without repeating the questionnaire. */
+  updateTracking(tracking: Tracking): Promise<void>;
+  /** Adds weights from other apps that were not imported before; returns how many. */
+  importHealthWeights(): Promise<number>;
   /** Rebuilds today's workout only; the profile is not touched. */
   changeToday(override: DayOverride): Promise<ChangeDayResult>;
   today(): string;
@@ -167,7 +183,7 @@ function useTemplateActions(repository: Repository, setData: SetData): TemplateA
 
 function useProfileUpdate(repository: Repository, data: AppData, setData: SetData, clock: Clock) {
   return useCallback(
-    async (patch: Partial<Pick<Profile, 'preferences' | 'loadSteps'>>) => {
+    async (patch: Partial<Pick<Profile, 'preferences' | 'loadSteps' | 'tracking'>>) => {
       if (!data.profile) return;
       const profile: Profile = { ...data.profile, ...patch, updatedAtUtc: toIsoUtc(clock.nowUtcMs()) };
       await repository.save('profiles', profile);
@@ -192,12 +208,42 @@ function useChangeToday(repository: Repository, data: AppData, setData: SetData,
   );
 }
 
+function useJournalWithHealth(repository: Repository, data: AppData, setData: SetData, clock: Clock, store: HealthStore | undefined) {
+  const journal = useJournalActions(repository, setData);
+  const nowUtcMs = useCallback(() => clock.nowUtcMs(), [clock]);
+  const timezone = useCallback(() => clock.timezone(), [clock]);
+  const health = useHealthSync(store, {
+    ...(data.profile ? { profileId: data.profile.id } : {}),
+    sessions: data.sessions,
+    measurements: data.measurements,
+    nowUtcMs,
+    timezone,
+  });
+  const { measurements } = data;
+  const deleteMeasurement = useCallback(
+    async (id: string) => {
+      const removed = measurements.find((m) => m.id === id);
+      await journal.deleteMeasurement(id);
+      if (removed) health?.forget(removed);
+    },
+    [health, journal, measurements],
+  );
+  const importHealthWeights = useCallback(async () => {
+    const fresh = (await health?.pullWeights(measurements)) ?? [];
+    if (fresh.length > 0) await journal.saveMeasurements(fresh);
+    return fresh.length;
+  }, [health, journal, measurements]);
+  const actions = useMemo(() => ({ ...journal, deleteMeasurement, importHealthWeights }), [journal, deleteMeasurement, importHealthWeights]);
+  return { actions, health };
+}
+
 export function AppStateProvider({
   repository,
   clock,
   platform = silentPlatform,
   engine,
   wear,
+  health: healthStore,
   children,
 }: Readonly<{
   repository: Repository;
@@ -205,17 +251,20 @@ export function AppStateProvider({
   platform?: SessionPlatform;
   engine?: SessionEngine;
   wear?: WearBridge;
+  health?: HealthStore;
   children: React.ReactNode;
 }>) {
-  const [data, setData] = useState<AppData>({ ready: false, sessions: [], templates: [] });
+  const [data, setData] = useState<AppData>({ ready: false, ...EMPTY });
   const today = useCallback(() => localDateOf(clock.nowUtcMs(), clock.timezone()), [clock]);
 
   const load = useCallback(async (): Promise<AppData> => {
     const profile = (await repository.listAll('profiles'))[0];
-    if (!profile) return { ready: true, sessions: [], templates: [] };
+    if (!profile) return { ready: true, ...EMPTY };
     const plans = await repository.list('plans', profile.id);
     const sessions = await repository.list('sessions', profile.id);
     const templates = await repository.list('templates', profile.id);
+    const measurements = await repository.list('measurements', profile.id);
+    const food = await repository.list('food', profile.id);
     const checkpoint = await readCheckpoint(repository, profile.id);
     plans.sort((a, b) => b.revision - a.revision);
     let plan = plans[0];
@@ -223,7 +272,7 @@ export function AppStateProvider({
       plan = replan({ plan, profile, catalog: CATALOG, fromDate: today(), history: sessions });
       await repository.save('plans', plan);
     }
-    return { ready: true, profile, ...(plan ? { plan } : {}), sessions, templates, ...(checkpoint ? { checkpoint } : {}) };
+    return { ready: true, profile, ...(plan ? { plan } : {}), sessions, templates, measurements, food, ...(checkpoint ? { checkpoint } : {}) };
   }, [repository, today]);
 
   useEffect(() => {
@@ -289,7 +338,7 @@ export function AppStateProvider({
 
   const resetAll = useCallback(async () => {
     await repository.wipeAll();
-    setData({ ready: true, sessions: [], templates: [] });
+    setData({ ready: true, ...EMPTY });
   }, [repository]);
 
   const backupPayload = useCallback(
@@ -314,9 +363,11 @@ export function AppStateProvider({
     [data.profile, updateProfile],
   );
   const updateLoadSteps = useCallback((loadSteps: Profile['loadSteps']) => updateProfile({ loadSteps }), [updateProfile]);
+  const updateTracking = useCallback((tracking: Tracking) => updateProfile({ tracking }), [updateProfile]);
   const changeToday = useChangeToday(repository, data, setData, today);
   const checkpoints = useCheckpointActions(repository, data, setData, clock, platform);
   const templates = useTemplateActions(repository, setData);
+  const { actions: journal, health } = useJournalWithHealth(repository, data, setData, clock, healthStore);
   useWatchResults(wear, {
     ...(data.profile ? { profileId: data.profile.id } : {}),
     sessions: data.sessions,
@@ -333,15 +384,18 @@ export function AppStateProvider({
       ...data,
       ...checkpoints,
       ...templates,
+      ...journal,
       platform,
       ...(engine ? { engine } : {}),
       ...(wear ? { wear } : {}),
+      ...(health ? { health } : {}),
       clock,
       completeOnboarding,
       saveSession,
       applyProposal,
       updatePreferences,
       updateLoadSteps,
+      updateTracking,
       changeToday,
       today,
       resetAll,
@@ -352,15 +406,18 @@ export function AppStateProvider({
       data,
       checkpoints,
       templates,
+      journal,
       platform,
       engine,
       wear,
+      health,
       clock,
       completeOnboarding,
       saveSession,
       applyProposal,
       updatePreferences,
       updateLoadSteps,
+      updateTracking,
       changeToday,
       today,
       resetAll,

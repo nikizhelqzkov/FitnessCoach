@@ -139,6 +139,33 @@ export const en: DeepPartial<Dictionary> = {
     title: 'Load steps',
     save: 'Save steps',
   },
+  trackingOptions: { weight: 'Weight', waist: 'Waist', journal: 'Journal', watch: 'Watch' },
+  tracking: {
+    title: 'What you track',
+    hint: 'Only the selected modules are shown. Changing this does not repeat the questionnaire.',
+  },
+  measurements: {
+    names: { weight: 'Weight', waist: 'Waist' },
+    labels: { weight: 'Weight (kg)', waist: 'Waist (cm)' },
+    open: '{{name}} · enter and view entries',
+    save: 'Save',
+    empty: 'No entries yet.',
+    chartTitle: 'Last 8 weeks',
+    legendValue: 'measurement',
+    legendAverage: '7-day average',
+  },
+  food: {
+    title: 'Food journal',
+    kcal: '{{value}} kcal',
+    unknownKcal: 'unknown',
+    states: { raw: 'raw', cooked: 'cooked', unknown: "don't know" },
+  },
+  health: {
+    title: 'Health Connect',
+    sync: 'Sync with Health Connect',
+    unavailable: 'Health Connect is not available',
+    import: 'Import weight',
+  },
   web: {
     description: 'Family workouts without internet or an account',
     offlineReady: 'Ready to work offline',

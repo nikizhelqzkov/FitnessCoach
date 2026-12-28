@@ -7,6 +7,7 @@ import { RootNavigator } from './navigation';
 import { AppStateProvider, type Clock } from './state';
 import { VideoSurfaceProvider, type VideoSurface } from './components/ExerciseDemo';
 import { DocumentPortsProvider } from './documentPorts';
+import type { HealthStore } from './domain/health';
 import type { SessionPlatform } from './domain/session';
 import type { SessionEngine } from './domain/sessionEngine';
 import type { WearBridge } from './domain/watch';
@@ -20,6 +21,7 @@ export function AppRoot({
   platform,
   engine,
   wear,
+  health,
   video,
   pdfExporter,
   backupCrypto,
@@ -32,6 +34,7 @@ export function AppRoot({
   platform?: SessionPlatform;
   engine?: SessionEngine;
   wear?: WearBridge;
+  health?: HealthStore;
   video?: VideoSurface;
   pdfExporter?: PdfExporter;
   backupCrypto?: BackupCrypto;
@@ -49,6 +52,7 @@ export function AppRoot({
           {...(platform ? { platform } : {})}
           {...(engine ? { engine } : {})}
           {...(wear ? { wear } : {})}
+          {...(health ? { health } : {})}
         >
           <VideoSurfaceProvider value={video}>
             <DocumentPortsProvider value={documents}>

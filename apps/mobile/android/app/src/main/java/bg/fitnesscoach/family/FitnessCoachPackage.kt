@@ -17,6 +17,7 @@ class FitnessCoachPackage : BaseReactPackage() {
       FilesModule.NAME -> FilesModule(reactContext)
       SessionEngineModule.NAME -> SessionEngineModule(reactContext)
       WearBridgeModule.NAME -> WearBridgeModule(reactContext)
+      HealthStoreModule.NAME -> HealthStoreModule(reactContext)
       else -> null
     }
 
@@ -29,6 +30,7 @@ class FitnessCoachPackage : BaseReactPackage() {
       FilesModule.NAME,
       SessionEngineModule.NAME,
       WearBridgeModule.NAME,
+      HealthStoreModule.NAME,
     ).associateWith { name -> ReactModuleInfo(name, name, false, false, false, true) }
   }
 

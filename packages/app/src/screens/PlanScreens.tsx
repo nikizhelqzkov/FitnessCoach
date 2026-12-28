@@ -265,15 +265,17 @@ export function TodayPlanScreen({
   onStart,
   onResume,
   onFree,
+  onFood,
 }: Readonly<{
   onOpenExercise: (id: string) => void;
   onBrowse: () => void;
   onStart: (date: string) => void;
   onResume: () => void;
   onFree: () => void;
+  onFood: () => void;
 }>) {
   const { t } = useI18n();
-  const { plan, today, sessions, checkpoint } = useAppState();
+  const { plan, today, sessions, checkpoint, profile } = useAppState();
   const [notice, setNotice] = useState<string>();
   const date = today();
   const day = plan?.days.find((d) => d.date === date);
@@ -299,6 +301,7 @@ export function TodayPlanScreen({
         </Card>
       )}
       {!checkpoint && <Button variant="secondary" label={t('screens.today.free')} onPress={onFree} />}
+      {profile?.tracking.journal && <Button variant="secondary" label={t('screens.today.food')} onPress={onFood} />}
       <Button variant="secondary" label={t('screens.today.browse')} onPress={onBrowse} />
       <Body muted>{t('safety.emergency')}</Body>
     </Screen>

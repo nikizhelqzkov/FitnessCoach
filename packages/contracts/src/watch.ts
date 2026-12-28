@@ -86,7 +86,7 @@ export const Measurement = z.object({
 export type Measurement = z.infer<typeof Measurement>;
 
 export const FoodEntry = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   id: Uuid,
   profileId: Uuid,
   localDate: LocalDate,
@@ -96,6 +96,8 @@ export const FoodEntry = z.object({
   kcalPer100g: z.number().min(0).max(1000).optional(),
   state: z.enum(['raw', 'cooked', 'unknown']),
   waterMl: z.number().int().min(0).max(5000).optional(),
+  /** Added in v2; entries written before have no answer. */
+  habitDone: z.boolean().optional(),
   updatedAtUtc: IsoUtc,
 });
 export type FoodEntry = z.infer<typeof FoodEntry>;

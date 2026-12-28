@@ -5,10 +5,13 @@ import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { draftFromProfile, emptyDraft } from './domain/onboarding';
+import type { MeasurementType } from './domain/measurements';
 import { useI18n } from './i18n';
 import { ExerciseDetailScreen, ExerciseLibraryScreen } from './screens/ExerciseScreens';
+import { FoodJournalScreen } from './screens/FoodScreen';
 import { FreeWorkoutScreen } from './screens/FreeWorkoutScreen';
 import { ProfileScreen, ProgressScreen, WelcomeScreen } from './screens/HomeScreens';
+import { MeasurementScreen } from './screens/MeasurementScreens';
 import { OnboardingScreen } from './screens/OnboardingScreen';
 import { PlanOverviewScreen, ResultScreen, TodayPlanScreen } from './screens/PlanScreens';
 import { SessionDetailsScreen } from './screens/SessionDetailsScreen';
@@ -28,6 +31,8 @@ export type RootParams = {
   Session: SessionParams;
   Free: undefined;
   SessionDetails: { sessionId: string };
+  Measurements: { type: MeasurementType };
+  Food: undefined;
 };
 
 const Tab = createBottomTabNavigator<TabParams>();
@@ -66,6 +71,7 @@ function Tabs({ navigation, appVersion }: NativeStackScreenProps<RootParams, 'Ta
             onStart={(date) => navigation.navigate('Session', { date })}
             onResume={() => navigation.navigate('Session', { resume: true })}
             onFree={() => navigation.navigate('Free')}
+            onFood={() => navigation.navigate('Food')}
           />
         )}
       </Tab.Screen>
@@ -73,7 +79,13 @@ function Tabs({ navigation, appVersion }: NativeStackScreenProps<RootParams, 'Ta
         {() => <PlanOverviewScreen onOpenExercise={openExercise} />}
       </Tab.Screen>
       <Tab.Screen name="Progress" options={{ title: t('tabs.progress') }}>
-        {() => <ProgressScreen onOpen={(sessionId) => navigation.navigate('SessionDetails', { sessionId })} />}
+        {() => (
+          <ProgressScreen
+            onOpen={(sessionId) => navigation.navigate('SessionDetails', { sessionId })}
+            onMeasurement={(type) => navigation.navigate('Measurements', { type })}
+            onFood={() => navigation.navigate('Food')}
+          />
+        )}
       </Tab.Screen>
       <Tab.Screen name="Profile" options={{ title: t('tabs.profile') }}>
         {() => (
@@ -157,6 +169,12 @@ export function RootNavigator({ appVersion }: Readonly<{ appVersion: string }>) 
         </Stack.Screen>
         <Stack.Screen name="SessionDetails" options={{ title: t('screens.progress.open') }}>
           {({ route, navigation }) => <SessionDetailsScreen sessionId={route.params.sessionId} onClose={() => navigation.goBack()} />}
+        </Stack.Screen>
+        <Stack.Screen name="Measurements" options={({ route }) => ({ title: t(`measurements.names.${route.params.type}`) })}>
+          {({ route }) => <MeasurementScreen type={route.params.type} />}
+        </Stack.Screen>
+        <Stack.Screen name="Food" options={{ title: t('food.title') }}>
+          {() => <FoodJournalScreen />}
         </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>

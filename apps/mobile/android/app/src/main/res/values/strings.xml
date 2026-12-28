@@ -2,4 +2,6 @@
     <string name="app_name">FitnessCoach</string>
     <string name="notification_channel">Активна тренировка</string>
     <string name="notification_title">Тренировка</string>
+    <string name="health_privacy_title">FitnessCoach и Health Connect</string>
+    <string name="health_privacy_body">Данните остават на това устройство. FitnessCoach няма акаунт, сървър, реклами или анализи.\n\nКогато включиш „Синхронизирай с Health Connect“ в „Профил“, приложението записва в Health Connect завършените тренировки (вид, начало, край, име) и теглото, което въвеждаш. Тегло от други приложения се чете само когато натиснеш „Импортирай тегло“; собствените ни записи не се внасят повторно, а тренировки от други приложения не се внасят и не се сумират.\n\nМожеш да оттеглиш разрешенията по всяко време – от „Профил“ или от настройките на Health Connect. Вече записаните данни в Health Connect се управляват оттам.</string>
 </resources>
