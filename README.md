@@ -3,15 +3,18 @@
 Семейно приложение за класически фитнес, калистеника (по избор с военен тон на командите), домашни и
 смесени тренировки. Работи без интернет, без акаунт и без месечни разходи.
 
-> **Състояние:** Етапи 0–1 са готови, Етап 2 е почти готов. На Android 17 емулатор работят: анкетата,
-> генерирането на 8-седмичен план, екраните „Днес“, „План“, „Профил“, каталогът с анимирани илюстрации
-> и криптираната база (SQLCipher). Екранът за водене на тренировка (таймер, глас, серии), PDF, архив,
-> PWA и часовникът предстоят. Нищо не е проверявано на физическо устройство. Подробно: [TASKS.md](TASKS.md).
+> **Състояние:** На Android 17 емулатор работят анкетата, 8-седмичният план, воденето на тренировка
+> (таймер, сигнали, обратна връзка, адаптация), историята, криптираната база и изборът „AI видео / илюстрации“.
+> Galaxy Watch приложението работи на Wear OS емулатор, PWA за iPhone – в браузър и без интернет.
+> AI видеата се генерират локално. Нищо не е проверявано на физическо устройство. Подробно: [TASKS.md](TASKS.md).
 
 | Документ | Съдържание |
 |---|---|
 | [docs/AUDIT.md](docs/AUDIT.md) | Технически одит на изискванията, противоречия и решения |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Архитектура, адаптери, данни, сигурност |
+| [docs/RELEASE_ANDROID.md](docs/RELEASE_ANDROID.md) | Подписване и инсталиране на телефон и Galaxy Watch |
+| [docs/PWA_IPHONE.md](docs/PWA_IPHONE.md) | Уеб приложението за iPhone |
+| [docs/MEDIA.md](docs/MEDIA.md) | AI видео: генериране и преглед от треньора |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Етапи и критерии за приемане |
 | [TASKS.md](TASKS.md) | Напредък с чекбоксове |
 | [AGENTS.md](AGENTS.md) | Постоянни правила за разработка |
@@ -67,6 +70,9 @@ sdkmanager "platform-tools" "emulator" "platforms;android-37.0" "build-tools;36.
 | `pnpm verify` | TypeScript (strict), ESLint, всички тестове (Vitest + Jest) |
 | `pnpm test` | Само тестовете |
 | `pnpm test:watch` | Vitest в режим наблюдение |
+| `pnpm --filter @fc/web-family build && pnpm --filter @fc/web-family preview` | PWA локално на http://localhost:4173 |
+| `cd apps/mobile/android && ./gradlew :wear:testDebugUnitTest :wear:assembleDebug` | Тестове и APK за часовника |
+| `pnpm media:*` | AI видео – виж [docs/MEDIA.md](docs/MEDIA.md) |
 
 ### Стартиране на Android емулатор (debug)
 
@@ -85,9 +91,9 @@ cd .. && npx react-native start                     # Metro; приложени�
 ## Структура
 
 ```
-apps/mobile        React Native 0.89 (Android; iOS проект за Simulator)
-apps/web-family    PWA за iPhone                                  – предстои
-packages/app       общи екрани, състояние, хранилище (Android + бъдещ PWA)
+apps/mobile        React Native 0.89 (Android + Wear OS модул; iOS проект за Simulator)
+apps/web-family    PWA за iPhone (Vite + react-native-web, IndexedDB + WebCrypto)
+packages/app       общи екрани, състояние, хранилище (Android + PWA)
 packages/contracts схеми и типове (zod), JSON фикстури
 packages/planner   план за 56 дни, адаптация, таймери
 packages/content   каталог упражнения (одобрен) + AI видео (media/)
@@ -113,5 +119,5 @@ packages/pdf       HTML шаблон за PDF
 
 ## Инсталиране при роднините
 
-Инструкциите за APK, Galaxy Watch и iPhone (PWA) ще бъдат добавени в `docs/` с Етапи 5–7.
+Инструкции: телефон и часовник – [docs/RELEASE_ANDROID.md](docs/RELEASE_ANDROID.md); iPhone – [docs/PWA_IPHONE.md](docs/PWA_IPHONE.md).
 Android инсталацията е чрез ADB от Mac; ключовете за подписване се създават локално и никога не влизат в Git.

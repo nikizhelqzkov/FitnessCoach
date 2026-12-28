@@ -16,6 +16,7 @@
 - `scripts/env.sh`, `scripts/make-truststore.sh` за работа зад корпоративен TLS прокси.
 - `apps/mobile`: React Native 0.89.1 (New Architecture), `bg.fitnesscoach.family`, Metro/Gradle настройки за monorepo.
 - `@fc/app`: общи екрани за Android и бъдещия PWA – четири раздела, каталог с анимирани илюстрации, профил с версии.
+- PWA за iPhone (`apps/web-family`): същите екрани чрез react-native-web, криптирано IndexedDB хранилище (AES-GCM), service worker за работа без интернет, Web Speech/Web Audio/Wake Lock, ръчно публикуване в GitHub Pages.
 - Release подписване `familyRelease` (парола от променлива на средата), `scripts/create-family-keystore.sh`, `docs/RELEASE_ANDROID.md`.
 - Анкета с 11–12 стъпки, валидация на числа (десетична запетая, метри/паундове с потвърждение), предложение на стил с причина, потвърждение на опорите.
 - Хранилище: `StorageAdapter`, `Repository` с zod валидация и миграции, SQLCipher адаптер (op-sqlite) с ключ, обвит от Android Keystore.

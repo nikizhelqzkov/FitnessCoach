@@ -407,6 +407,14 @@ export const bg = {
     stations: 'Станции',
     rounds: '{{rounds}} кръга · {{work}} сек работа / {{rest}} сек почивка',
   },
+  web: {
+    description: 'Семейни тренировки без интернет и без акаунт',
+    offlineReady: 'Готово за работа без интернет',
+    offlineCaching: 'Изтегляне за работа без интернет…',
+    offlineProgress: '{{cached}} от {{total}} файла',
+    installHint: 'Safari → Сподели → Добави към началния екран',
+    dismiss: 'Скрий',
+  },
 } as const;
 
 type Widen<T> = T extends string ? string : { [K in keyof T]: Widen<T[K]> };

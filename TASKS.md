@@ -84,10 +84,10 @@
 
 ## Етап 6 · PWA за iPhone
 
-- [ ] `apps/web-family` с react-native-web и същите екрани
-- [ ] IndexedDB + WebCrypto, service worker, индикатор за офлайн готовност
-- [ ] Playwright e2e (офлайн)
-- [ ] Инструкция за публикуване в Cloudflare Pages / GitHub Pages (действие на собственика)
+- [x] `apps/web-family` с react-native-web и същите екрани (Vite, проверено в браузър)
+- [x] IndexedDB + WebCrypto (AES-GCM, неизвличаем ключ), service worker, индикатор за офлайн готовност
+- [x] Офлайн проверка: презареждане без мрежа показва запазения план (Playwright в браузъра)
+- [x] Ръчен работен поток за GitHub Pages + [docs/PWA_IPHONE.md](docs/PWA_IPHONE.md) (публикуването е действие на собственика)
 - [ ] 📱 iPhone 18 Pro Max: „Добави към началния екран“, самолетен режим, печат
 
 ## Етап 7 · Galaxy Watch6

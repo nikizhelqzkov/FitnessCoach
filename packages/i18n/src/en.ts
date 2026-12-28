@@ -62,4 +62,12 @@ export const en: DeepPartial<Dictionary> = {
     emergency: 'Stop immediately on chest pain, shortness of breath, fainting or dizziness. Call 112 for severe symptoms.',
     stopRule: 'Pain stops the exercise.',
   },
+  web: {
+    description: 'Family workouts without internet or an account',
+    offlineReady: 'Ready to work offline',
+    offlineCaching: 'Downloading for offline use…',
+    offlineProgress: '{{cached}} of {{total}} files',
+    installHint: 'Safari → Share → Add to Home Screen',
+    dismiss: 'Hide',
+  },
 };
