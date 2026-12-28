@@ -60,12 +60,12 @@ function FeedbackForm({
   alarming,
   workElapsed,
   onSave,
-}: {
+}: Readonly<{
   stopped: boolean;
   alarming: boolean;
   workElapsed: number;
   onSave: (f: Feedback, confirmedWork: number | undefined) => void;
-}) {
+}>) {
   const { t } = useI18n();
   const [effort, setEffort] = useState<number>();
   const [technique, setTechnique] = useState<Technique>();
@@ -135,7 +135,7 @@ function FeedbackForm({
   );
 }
 
-export function SessionFlow({ day, onClose }: { day: PlanDay; onClose: () => void }) {
+export function SessionFlow({ day, onClose }: Readonly<{ day: PlanDay; onClose: () => void }>) {
   const { t, locale } = useI18n();
   const { profile, plan, platform, clock, sessions, saveSession, applyProposal, today } = useAppState();
   const [phase, setPhase] = useState<Phase>({ kind: 'readiness' });
@@ -306,18 +306,21 @@ export function SessionFlow({ day, onClose }: { day: PlanDay; onClose: () => voi
         />
       );
     }
-    case 'sets':
-      return workout.mode === 'strength' ? (
-        <StrengthRunner sets={workout.steps.filter((s): s is SetStep => s.type === 'set')} tone={tone} onEnd={onStrengthEnd} />
-      ) : (
+    case 'sets': {
+      if (workout.mode === 'strength') {
+        return <StrengthRunner sets={workout.steps.filter((s): s is SetStep => s.type === 'set')} tone={tone} onEnd={onStrengthEnd} />;
+      }
+      const roundsProp = workout.intervals ? { rounds: workout.intervals.rounds } : {};
+      return (
         <TimedRunner
           steps={timedSteps(workout)}
           tone={tone}
-          {...(workout.intervals ? { rounds: workout.intervals.rounds } : {})}
+          {...roundsProp}
           onSwap={(i) => swapToEasier(timedSteps(workout), i)}
           onEnd={onTimedEnd}
         />
       );
+    }
     case 'feedback':
       return (
         <FeedbackForm
@@ -329,6 +332,7 @@ export function SessionFlow({ day, onClose }: { day: PlanDay; onClose: () => voi
       );
     case 'done': {
       const p = phase.proposal;
+      const patternLabel = p.change?.kind === 'level' ? t(`patterns.${p.change.pattern}`) : '';
       return (
         <Screen underHeader>
           <Title>{t('feedback.saved')}</Title>
@@ -336,7 +340,7 @@ export function SessionFlow({ day, onClose }: { day: PlanDay; onClose: () => voi
             <Heading>{t('feedback.proposal')}</Heading>
             <Body>{t(`reasons.${p.reasonCode}`)}</Body>
             {p.change?.kind === 'work_rest' && <Body>{`${p.change.fromWorkSec}/${60 - p.change.fromWorkSec} → ${p.change.toWorkSec}/${60 - p.change.toWorkSec}`}</Body>}
-            {p.change?.kind === 'level' && <Body>{`${t(`patterns.${p.change.pattern}`)}: ${p.change.fromLevel} → ${p.change.toLevel}`}</Body>}
+            {p.change?.kind === 'level' && <Body>{`${patternLabel}: ${p.change.fromLevel} → ${p.change.toLevel}`}</Body>}
             {p.change?.kind === 'load' && (
               <Body>{`${localize(getExercise(p.change.exerciseId)?.name ?? { bg: p.change.exerciseId }, locale)}: ${p.change.fromKg} → ${p.change.toKg} kg`}</Body>
             )}

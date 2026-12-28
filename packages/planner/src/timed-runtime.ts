@@ -56,7 +56,7 @@ export function stepIndexAt(durationsMs: readonly number[], activeMs: number): {
     if (activeMs < acc + d) return { index: i, offset: activeMs - acc };
     acc += d;
   }
-  return { index: Math.max(0, durationsMs.length - 1), offset: durationsMs[durationsMs.length - 1] ?? 0 };
+  return { index: Math.max(0, durationsMs.length - 1), offset: durationsMs.at(-1) ?? 0 };
 }
 
 export function progressTimed(rt: TimedRuntime, now: number): TimedProgress {
@@ -86,11 +86,48 @@ function remember(rt: TimedRuntime, cmd: TimedCommand): Pick<TimedRuntime, 'seq'
   return { seq: Math.max(rt.seq + 1, cmd.seq ?? 0), recentCommandIds: ids };
 }
 
+function isIgnored(rt: TimedRuntime, cmd: TimedCommand): boolean {
+  if (cmd.commandId && rt.recentCommandIds.includes(cmd.commandId)) return true;
+  if (cmd.seq !== undefined && cmd.seq <= rt.seq) return true;
+  return rt.state === 'completed' || rt.state === 'stopped';
+}
+
+function resumeTimed(rt: TimedRuntime, base: TimedRuntime, at: number): TimedRuntime {
+  if (rt.state !== 'paused' || rt.pauseStartedAt === null) return rt;
+  return {
+    ...base,
+    state: 'running',
+    pausedAccumMs: rt.pausedAccumMs + Math.max(0, at - rt.pauseStartedAt),
+    pauseStartedAt: null,
+  };
+}
+
+function skipTimed(rt: TimedRuntime, base: TimedRuntime, at: number): TimedRuntime {
+  if (rt.state !== 'running' && rt.state !== 'paused') return rt;
+  const p = progressTimed(rt, at);
+  if (p.finished) return rt;
+  return {
+    ...base,
+    skippedMs: rt.skippedMs + p.stepRemainingMs,
+    skippedSteps: [...rt.skippedSteps, p.stepIndex],
+  };
+}
+
+function stopTimed(rt: TimedRuntime, base: TimedRuntime, at: number): TimedRuntime {
+  if (rt.state === 'ready') return { ...base, state: 'stopped', endedAt: at };
+  const closePause = rt.pauseStartedAt !== null ? Math.max(0, at - rt.pauseStartedAt) : 0;
+  return { ...base, state: 'stopped', endedAt: at, pausedAccumMs: rt.pausedAccumMs + closePause, pauseStartedAt: null };
+}
+
+function completeTimed(rt: TimedRuntime, base: TimedRuntime, at: number): TimedRuntime {
+  if (rt.state !== 'running') return rt;
+  if (!progressTimed(rt, at).finished) return rt;
+  return { ...base, state: 'completed', endedAt: at };
+}
+
 /** Idempotent reducer: duplicate commandIds and stale seq values are ignored; terminal states never restart. */
 export function reduceTimed(rt: TimedRuntime, cmd: TimedCommand): TimedRuntime {
-  if (cmd.commandId && rt.recentCommandIds.includes(cmd.commandId)) return rt;
-  if (cmd.seq !== undefined && cmd.seq <= rt.seq) return rt;
-  if (rt.state === 'completed' || rt.state === 'stopped') return rt;
+  if (isIgnored(rt, cmd)) return rt;
   const base = { ...rt, ...remember(rt, cmd) };
   switch (cmd.type) {
     case 'start':
@@ -98,33 +135,13 @@ export function reduceTimed(rt: TimedRuntime, cmd: TimedCommand): TimedRuntime {
     case 'pause':
       return rt.state === 'running' ? { ...base, state: 'paused', pauseStartedAt: cmd.at } : rt;
     case 'resume':
-      if (rt.state !== 'paused' || rt.pauseStartedAt === null) return rt;
-      return {
-        ...base,
-        state: 'running',
-        pausedAccumMs: rt.pausedAccumMs + Math.max(0, cmd.at - rt.pauseStartedAt),
-        pauseStartedAt: null,
-      };
-    case 'skip': {
-      if (rt.state !== 'running' && rt.state !== 'paused') return rt;
-      const p = progressTimed(rt, cmd.at);
-      if (p.finished) return rt;
-      return {
-        ...base,
-        skippedMs: rt.skippedMs + p.stepRemainingMs,
-        skippedSteps: [...rt.skippedSteps, p.stepIndex],
-      };
-    }
-    case 'stop': {
-      if (rt.state === 'ready') return { ...base, state: 'stopped', endedAt: cmd.at };
-      const closePause = rt.pauseStartedAt !== null ? Math.max(0, cmd.at - rt.pauseStartedAt) : 0;
-      return { ...base, state: 'stopped', endedAt: cmd.at, pausedAccumMs: rt.pausedAccumMs + closePause, pauseStartedAt: null };
-    }
-    case 'complete': {
-      if (rt.state !== 'running') return rt;
-      if (!progressTimed(rt, cmd.at).finished) return rt;
-      return { ...base, state: 'completed', endedAt: cmd.at };
-    }
+      return resumeTimed(rt, base, cmd.at);
+    case 'skip':
+      return skipTimed(rt, base, cmd.at);
+    case 'stop':
+      return stopTimed(rt, base, cmd.at);
+    case 'complete':
+      return completeTimed(rt, base, cmd.at);
   }
 }
 

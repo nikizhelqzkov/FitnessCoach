@@ -98,7 +98,8 @@ export function rankCandidates(cards: readonly ExerciseCard[], ctx: SelectionCon
         const d = (a.key[i] as number) - (b.key[i] as number);
         if (d !== 0) return d;
       }
-      return a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0;
+      if (a.c.id < b.c.id) return -1;
+      return a.c.id > b.c.id ? 1 : 0;
     })
     .map((x) => x.c);
 }

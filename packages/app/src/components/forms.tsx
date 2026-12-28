@@ -13,12 +13,12 @@ export function ChoiceList<T extends string | number>({
   selected,
   onToggle,
   multi = false,
-}: {
+}: Readonly<{
   options: readonly Option<T>[];
   selected: readonly T[];
   onToggle: (value: T) => void;
   multi?: boolean;
-}) {
+}>) {
   return (
     <View style={styles.list} accessibilityRole={multi ? undefined : 'radiogroup'}>
       {options.map((o) => {
@@ -46,11 +46,11 @@ export function Chips<V extends string | number>({
   options,
   value,
   onChange,
-}: {
+}: Readonly<{
   options: readonly { value: V; label: string }[];
   value?: V;
   onChange: (v: V) => void;
-}) {
+}>) {
   return (
     <View style={styles.chips} accessibilityRole="radiogroup">
       {options.map((o) => {
@@ -70,7 +70,7 @@ export function Chips<V extends string | number>({
   );
 }
 
-export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, value, onChange }: Readonly<{ label: string; value: boolean; onChange: (v: boolean) => void }>) {
   return <ChoiceList multi options={[{ value: 'on', label }]} selected={value ? ['on'] : []} onToggle={() => onChange(!value)} />;
 }
 
@@ -79,12 +79,12 @@ export function NumberField({
   value,
   onChangeText,
   error,
-}: {
+}: Readonly<{
   label: string;
   value: string;
   onChangeText: (s: string) => void;
   error?: string;
-}) {
+}>) {
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>

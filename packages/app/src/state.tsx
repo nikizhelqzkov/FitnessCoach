@@ -53,22 +53,23 @@ export function AppStateProvider({
   clock,
   platform = silentPlatform,
   children,
-}: {
+}: Readonly<{
   repository: Repository;
   clock: Clock;
   platform?: SessionPlatform;
   children: React.ReactNode;
-}) {
+}>) {
   const [data, setData] = useState<AppData>({ ready: false, sessions: [] });
   const today = useCallback(() => localDateOf(clock.nowUtcMs(), clock.timezone()), [clock]);
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    void (async () => {
       const profile = (await repository.listAll('profiles'))[0];
       const plans = profile ? await repository.list('plans', profile.id) : [];
       const sessions = profile ? await repository.list('sessions', profile.id) : [];
-      let plan = plans.sort((a, b) => b.revision - a.revision)[0];
+      plans.sort((a, b) => b.revision - a.revision);
+      let plan = plans[0];
       if (plan && profile && needsReplan(plan, today())) {
         plan = replan({ plan, profile, catalog: CATALOG, fromDate: today(), history: sessions });
         await repository.save('plans', plan);

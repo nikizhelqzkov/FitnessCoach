@@ -74,7 +74,7 @@ describe('PDF HTML', () => {
     const cal = renderCalendarPdf(p, ctx);
     expect(cal).toContain('Седмица 8');
     expect(cal).toContain('Предварителен');
-    expect((cal.match(/class="box"/g) ?? []).length).toBe(56);
+    expect(cal.match(/class="box"/g) ?? []).toHaveLength(56);
   });
 
   it('is deterministic for the same plan snapshot', () => {

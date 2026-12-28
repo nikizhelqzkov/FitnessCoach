@@ -48,10 +48,10 @@ export function decideAfterSession(args: {
   ];
   const decisions = exercises.map((id) => {
     const perfs = performancesFrom(all, id);
-    const equipment = perfs[perfs.length - 1]?.equipment;
+    const equipment = perfs.at(-1)?.equipment;
     const steps = equipment ? args.profile.loadSteps[equipment] : undefined;
     return decideLoadProgression({ performances: perfs, ...(steps ? { availableLoads: steps } : {}) });
   });
-  const sorted = decisions.sort((a, b) => PRIORITY[a.action] - PRIORITY[b.action]);
-  return sorted[0] ?? { rulesVersion: '', action: 'keep', reasonCode: 'no_history', requiresConfirmation: false };
+  decisions.sort((a, b) => PRIORITY[a.action] - PRIORITY[b.action]);
+  return decisions[0] ?? { rulesVersion: '', action: 'keep', reasonCode: 'no_history', requiresConfirmation: false };
 }

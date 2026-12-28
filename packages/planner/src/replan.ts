@@ -36,7 +36,7 @@ export function applyDecision(args: {
       .find((s): s is SetSessionStep => s.type === 'set' && s.exerciseId === change.exerciseId && s.loadKg !== undefined)?.equipment;
     progression = {
       ...progression,
-      loads: { ...(progression.loads ?? {}), [loadKey(change.exerciseId, equipment)]: change.toKg },
+      loads: { ...progression.loads, [loadKey(change.exerciseId, equipment)]: change.toKg },
     };
   }
   return replan({ ...args, plan: { ...plan, progression } });

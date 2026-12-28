@@ -171,10 +171,12 @@ function staticProps(props: readonly FigureProp[], a: Skeleton, b: Skeleton): Pr
       }
       case 'chair': {
         const seatY = lowHip.y + 7;
-        out.push(line({ x: lowHip.x - 16, y: seatY }, { x: lowHip.x + 14, y: seatY }, 4, 'prop'));
-        out.push(line({ x: lowHip.x - 16, y: seatY }, { x: lowHip.x - 16, y: seatY - 42 }, 4, 'prop'));
-        out.push(line({ x: lowHip.x - 14, y: seatY }, { x: lowHip.x - 14, y: FLOOR_Y }, 3, 'prop'));
-        out.push(line({ x: lowHip.x + 12, y: seatY }, { x: lowHip.x + 12, y: FLOOR_Y }, 3, 'prop'));
+        out.push(
+          line({ x: lowHip.x - 16, y: seatY }, { x: lowHip.x + 14, y: seatY }, 4, 'prop'),
+          line({ x: lowHip.x - 16, y: seatY }, { x: lowHip.x - 16, y: seatY - 42 }, 4, 'prop'),
+          line({ x: lowHip.x - 14, y: seatY }, { x: lowHip.x - 14, y: FLOOR_Y }, 3, 'prop'),
+          line({ x: lowHip.x + 12, y: seatY }, { x: lowHip.x + 12, y: FLOOR_Y }, 3, 'prop'),
+        );
         break;
       }
       case 'bench': {
@@ -182,9 +184,11 @@ function staticProps(props: readonly FigureProp[], a: Skeleton, b: Skeleton): Pr
         const x1 = (lying ? Math.min(a.hip.x, a.neck.x) : lowHip.x) - 16;
         const x2 = (lying ? Math.max(a.hip.x, a.neck.x) : lowHip.x) + 16;
         const y = (lying ? Math.max(a.hip.y, a.neck.y) : lowHip.y) + 8;
-        out.push({ kind: 'rect', x: x1, y, w: x2 - x1, h: 6, role: 'prop' });
-        out.push(line({ x: x1 + 6, y: y + 6 }, { x: x1 + 6, y: FLOOR_Y }, 3, 'prop'));
-        out.push(line({ x: x2 - 6, y: y + 6 }, { x: x2 - 6, y: FLOOR_Y }, 3, 'prop'));
+        out.push(
+          { kind: 'rect', x: x1, y, w: x2 - x1, h: 6, role: 'prop' },
+          line({ x: x1 + 6, y: y + 6 }, { x: x1 + 6, y: FLOOR_Y }, 3, 'prop'),
+          line({ x: x2 - 6, y: y + 6 }, { x: x2 - 6, y: FLOOR_Y }, 3, 'prop'),
+        );
         break;
       }
       case 'bar': {
@@ -197,16 +201,20 @@ function staticProps(props: readonly FigureProp[], a: Skeleton, b: Skeleton): Pr
         out.push({ kind: 'rect', x: 168, y: 40, w: 22, h: FLOOR_Y - 40, role: 'prop' });
         break;
       case 'bike': {
-        out.push({ kind: 'circle', cx: lowHip.x + 22, cy: FLOOR_Y - 24, r: 22, role: 'prop', filled: false });
-        out.push(line({ x: lowHip.x - 10, y: lowHip.y + 6 }, { x: lowHip.x + 10, y: lowHip.y + 6 }, 4, 'prop'));
-        out.push(line({ x: lowHip.x, y: lowHip.y + 6 }, { x: lowHip.x + 22, y: FLOOR_Y - 24 }, 3, 'prop'));
-        out.push(line({ x: a.handN.x, y: a.handN.y }, { x: lowHip.x + 22, y: FLOOR_Y - 24 }, 3, 'prop'));
+        out.push(
+          { kind: 'circle', cx: lowHip.x + 22, cy: FLOOR_Y - 24, r: 22, role: 'prop', filled: false },
+          line({ x: lowHip.x - 10, y: lowHip.y + 6 }, { x: lowHip.x + 10, y: lowHip.y + 6 }, 4, 'prop'),
+          line({ x: lowHip.x, y: lowHip.y + 6 }, { x: lowHip.x + 22, y: FLOOR_Y - 24 }, 3, 'prop'),
+          line({ x: a.handN.x, y: a.handN.y }, { x: lowHip.x + 22, y: FLOOR_Y - 24 }, 3, 'prop'),
+        );
         break;
       }
       case 'treadmill':
       case 'elliptical':
-        out.push({ kind: 'rect', x: 24, y: FLOOR_Y - 8, w: 150, h: 8, role: 'prop' });
-        out.push(line({ x: 174, y: FLOOR_Y - 8 }, { x: 160, y: 96 }, 4, 'prop'));
+        out.push(
+          { kind: 'rect', x: 24, y: FLOOR_Y - 8, w: 150, h: 8, role: 'prop' },
+          line({ x: 174, y: FLOOR_Y - 8 }, { x: 160, y: 96 }, 4, 'prop'),
+        );
         break;
       case 'mat':
         out.push({ kind: 'rect', x: 14, y: FLOOR_Y - 3, w: 172, h: 3, role: 'prop' });
@@ -229,9 +237,11 @@ function dynamicProps(props: readonly FigureProp[], s: Skeleton, ref: Skeleton):
     switch (prop) {
       case 'dumbbell':
         for (const h of [s.handF, s.handN]) {
-          out.push(line({ x: h.x - 7, y: h.y }, { x: h.x + 7, y: h.y }, 4, 'prop'));
-          out.push({ kind: 'circle', cx: h.x - 7, cy: h.y, r: 4, role: 'prop', filled: true });
-          out.push({ kind: 'circle', cx: h.x + 7, cy: h.y, r: 4, role: 'prop', filled: true });
+          out.push(
+            line({ x: h.x - 7, y: h.y }, { x: h.x + 7, y: h.y }, 4, 'prop'),
+            { kind: 'circle', cx: h.x - 7, cy: h.y, r: 4, role: 'prop', filled: true },
+            { kind: 'circle', cx: h.x + 7, cy: h.y, r: 4, role: 'prop', filled: true },
+          );
         }
         break;
       case 'kettlebell':
@@ -250,20 +260,19 @@ function dynamicProps(props: readonly FigureProp[], s: Skeleton, ref: Skeleton):
         out.push(line(s.footN, s.handN, 2, 'cable'));
         break;
       case 'cable_low':
-        out.push(line(s.handN, { x: 186, y: FLOOR_Y - 12 }, 2, 'cable'));
-        out.push(line({ x: 190, y: FLOOR_Y }, { x: 190, y: 30 }, 4, 'prop'));
+        out.push(line(s.handN, { x: 186, y: FLOOR_Y - 12 }, 2, 'cable'), line({ x: 190, y: FLOOR_Y }, { x: 190, y: 30 }, 4, 'prop'));
         break;
       case 'cable_back_low':
-        out.push(line(s.handN, { x: 14, y: FLOOR_Y - 12 }, 2, 'cable'));
-        out.push(line({ x: 10, y: FLOOR_Y }, { x: 10, y: 30 }, 4, 'prop'));
+        out.push(line(s.handN, { x: 14, y: FLOOR_Y - 12 }, 2, 'cable'), line({ x: 10, y: FLOOR_Y }, { x: 10, y: 30 }, 4, 'prop'));
         break;
       case 'cable_mid':
-        out.push(line(s.handN, { x: 186, y: ref.handN.y }, 2, 'cable'));
-        out.push(line({ x: 190, y: FLOOR_Y }, { x: 190, y: 30 }, 4, 'prop'));
+        out.push(line(s.handN, { x: 186, y: ref.handN.y }, 2, 'cable'), line({ x: 190, y: FLOOR_Y }, { x: 190, y: 30 }, 4, 'prop'));
         break;
       case 'cable_high':
-        out.push(line(s.handN, { x: ref.handN.x, y: 10 }, 2, 'cable'));
-        out.push(line({ x: ref.handN.x - 24, y: s.handN.y }, { x: ref.handN.x + 24, y: s.handN.y }, 3, 'prop'));
+        out.push(
+          line(s.handN, { x: ref.handN.x, y: 10 }, 2, 'cable'),
+          line({ x: ref.handN.x - 24, y: s.handN.y }, { x: ref.handN.x + 24, y: s.handN.y }, 3, 'prop'),
+        );
         break;
       default:
         break;

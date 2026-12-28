@@ -14,7 +14,8 @@ type T = (key: string, params?: Record<string, string | number>) => string;
 export function dayLine(day: PlanDay, t: T): string {
   const wd = t(`weekdaysShort.${isoWeekday(day.date)}`);
   if (day.kind === 'rest' || !day.template) return `${wd} · ${t('pdf.restDay')}`;
-  return `${wd} · ${t(`templates.${day.template}`)} · ${t('common.minutes', { count: day.plannedMinutes ?? 0 })}`;
+  const templateLabel = t(`templates.${day.template}`);
+  return `${wd} · ${templateLabel} · ${t('common.minutes', { count: day.plannedMinutes ?? 0 })}`;
 }
 
 function mainExercises(w: Workout): ExerciseCard[] {
@@ -22,7 +23,7 @@ function mainExercises(w: Workout): ExerciseCard[] {
   return ids.map((id) => getExercise(id)).filter((c): c is ExerciseCard => !!c && c.kind === 'main');
 }
 
-export function WorkoutSummary({ day, onOpenExercise }: { day: PlanDay; onOpenExercise?: (id: string) => void }) {
+export function WorkoutSummary({ day, onOpenExercise }: Readonly<{ day: PlanDay; onOpenExercise?: (id: string) => void }>) {
   const { t, locale } = useI18n();
   const w = day.workout;
   if (!w) return null;
@@ -54,11 +55,11 @@ export function ResultScreen({
   result,
   onStart,
   onEdit,
-}: {
+}: Readonly<{
   result: Pick<GenerateResult, 'status'> & { reasonCodes?: string[] };
   onStart: () => void;
   onEdit: () => void;
-}) {
+}>) {
   const { t } = useI18n();
   const { plan } = useAppState();
   if (result.status !== 'ok' || !plan) {
@@ -90,7 +91,7 @@ export function ResultScreen({
   );
 }
 
-export function PlanOverviewScreen({ onOpenExercise }: { onOpenExercise: (id: string) => void }) {
+export function PlanOverviewScreen({ onOpenExercise }: Readonly<{ onOpenExercise: (id: string) => void }>) {
   const { t } = useI18n();
   const { plan, today } = useAppState();
   if (!plan) {
@@ -133,11 +134,11 @@ export function TodayPlanScreen({
   onOpenExercise,
   onBrowse,
   onStart,
-}: {
+}: Readonly<{
   onOpenExercise: (id: string) => void;
   onBrowse: () => void;
   onStart: (date: string) => void;
-}) {
+}>) {
   const { t } = useI18n();
   const { plan, today, sessions } = useAppState();
   const date = today();

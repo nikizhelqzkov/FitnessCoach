@@ -72,9 +72,57 @@ export interface IntervalArgs {
   seed: string;
 }
 
+function stationFor(
+  a: IntervalArgs,
+  ctx: SelectionContext,
+  pattern: TrainedPattern,
+  used: ReadonlySet<string>,
+): { card?: ExerciseCard; missing: boolean } {
+  const preference = a.template === 'G' ? CATEGORY_PREFERENCE.gym_calisthenics : CATEGORY_PREFERENCE.calisthenics;
+  const level = Math.max(1, a.levels[pattern] - (a.intensity === 'light' ? 1 : 0));
+  const pick = (p: TrainedPattern, exclude: ReadonlySet<string>) =>
+    pickExercise(a.cards, ctx, {
+      pattern: p,
+      mode: 'intervals',
+      targetLevel: p === pattern ? level : a.levels[p],
+      categoryPreference: preference,
+      exclude,
+      preferIds: a.preferIds,
+      seed: a.seed,
+      variant: 0,
+    });
+  const card = pick(pattern, used) ?? pick(pattern, new Set());
+  if (card) return { card, missing: false };
+  for (const alt of FALLBACK[pattern]) {
+    const fallback = pick(alt, used);
+    if (fallback) return { card: fallback, missing: true };
+  }
+  return { missing: true };
+}
+
+function roundSteps(stations: readonly ExerciseCard[], rounds: number, workSec: number, restMs: number): PlanStep[] {
+  const steps: PlanStep[] = [];
+  for (let r = 1; r <= rounds; r++) {
+    stations.forEach((station, i) => {
+      const next = stations[i + 1] ?? (r < rounds ? stations[0] : undefined);
+      steps.push(
+        { type: 'timed', id: `r${r}s${i + 1}`, kind: 'work', exerciseId: station.id, round: r, durationMs: workSec * 1000 },
+        {
+          type: 'timed',
+          id: `r${r}s${i + 1}p`,
+          kind: 'rest',
+          round: r,
+          durationMs: restMs,
+          ...(next ? { nextExerciseId: next.id } : {}),
+        },
+      );
+    });
+  }
+  return steps;
+}
+
 export function buildIntervalWorkout(a: IntervalArgs): BuildResult {
   const ctx = a.template === 'D' ? quietContext(a.ctx) : a.ctx;
-  const preference = a.template === 'G' ? CATEGORY_PREFERENCE.gym_calisthenics : CATEGORY_PREFERENCE.calisthenics;
   const workSec: WorkSeconds = a.intensity === 'light' ? 20 : a.workSec;
   const used = new Set<string>();
   const stations: ExerciseCard[] = [];
@@ -82,30 +130,14 @@ export function buildIntervalWorkout(a: IntervalArgs): BuildResult {
   const reasonCodes: string[] = [];
 
   for (const pattern of INTERVAL_SLOTS[a.template]) {
-    const level = Math.max(1, a.levels[pattern] - (a.intensity === 'light' ? 1 : 0));
-    const pick = (p: TrainedPattern, exclude: ReadonlySet<string>) =>
-      pickExercise(a.cards, ctx, {
-        pattern: p,
-        mode: 'intervals',
-        targetLevel: p === pattern ? level : a.levels[p],
-        categoryPreference: preference,
-        exclude,
-        preferIds: a.preferIds,
-        seed: a.seed,
-        variant: 0,
-      });
-    let card = pick(pattern, used) ?? pick(pattern, new Set());
-    if (!card) {
+    const station = stationFor(a, ctx, pattern, used);
+    if (station.missing) {
       missing.push(pattern);
       reasonCodes.push(`pattern_unavailable_${pattern}`);
-      for (const alt of FALLBACK[pattern]) {
-        card = pick(alt, used);
-        if (card) break;
-      }
     }
-    if (card) {
-      stations.push(card);
-      used.add(card.id);
+    if (station.card) {
+      stations.push(station.card);
+      used.add(station.card.id);
     }
   }
 
@@ -113,28 +145,17 @@ export function buildIntervalWorkout(a: IntervalArgs): BuildResult {
     return { ok: false, reasonCodes: [...reasonCodes, 'too_few_exercises'] };
   }
   const distinct = [...stations];
-  for (let i = 0; stations.length < 5; i++) {
+  for (let i = 0; i < 5 - distinct.length; i++) {
     stations.push(distinct[i % distinct.length] as ExerciseCard);
   }
 
   const layout = intervalLayout(a.minutes);
   const restMs = 60_000 - workSec * 1000;
-  const steps: PlanStep[] = [...auxSteps(a.cards, ctx, 'warmup', layout.warmupMs, 'w')];
-  for (let r = 1; r <= layout.rounds; r++) {
-    stations.forEach((station, i) => {
-      const next = stations[i + 1] ?? (r < layout.rounds ? stations[0] : undefined);
-      steps.push({ type: 'timed', id: `r${r}s${i + 1}`, kind: 'work', exerciseId: station.id, round: r, durationMs: workSec * 1000 });
-      steps.push({
-        type: 'timed',
-        id: `r${r}s${i + 1}p`,
-        kind: 'rest',
-        round: r,
-        durationMs: restMs,
-        ...(next ? { nextExerciseId: next.id } : {}),
-      });
-    });
-  }
-  steps.push(...auxSteps(a.cards, ctx, 'cooldown', layout.cooldownMs, 'c'));
+  const steps: PlanStep[] = [
+    ...auxSteps(a.cards, ctx, 'warmup', layout.warmupMs, 'w'),
+    ...roundSteps(stations, layout.rounds, workSec, restMs),
+    ...auxSteps(a.cards, ctx, 'cooldown', layout.cooldownMs, 'c'),
+  ];
 
   const total = sum(steps.map((s) => (s.type === 'timed' ? s.durationMs : 0)));
   return {
@@ -254,6 +275,67 @@ function estimateSec(items: readonly PlannedExercise[], a: StrengthArgs): number
   return Math.round(total);
 }
 
+function fitToBudget(planned: PlannedExercise[], a: StrengthArgs, reasonCodes: string[]): PlannedExercise[] {
+  const budget = a.minutes * 60;
+  let items = planned;
+  while (estimateSec(items, a) > budget && items.length > 2) {
+    const worst = items.reduce((w, it, i) => (it.priority >= (items[w] as PlannedExercise).priority ? i : w), 0);
+    items = items.filter((_, i) => i !== worst);
+    reasonCodes.push('trimmed_for_time');
+  }
+  if (estimateSec(items, a) > budget) {
+    items = items.map((it) => ({ ...it, warmupSet: false }));
+  }
+  if (estimateSec(items, a) > budget) {
+    items = items.map((it) => ({ ...it, sets: Math.min(it.sets, 2) }));
+  }
+  if (estimateSec(items, a) > budget) reasonCodes.push('over_time_budget');
+  return items;
+}
+
+function exerciseSteps(it: PlannedExercise, exIdx: number, a: StrengthArgs): SetStep[] {
+  const p = prescriptionFor(a.goal, a.experience, it.pattern);
+  const equipment = primaryEquipment(it.card, a.ctx.equipment);
+  const last = a.lastLoads.get(loadKey(it.card.id, equipment));
+  const base: Omit<SetStep, 'id' | 'setType' | 'setIndex' | 'setCount' | 'targetRepMin' | 'targetRepMax' | 'restTargetSec' | 'restRangeSec'> = {
+    type: 'set',
+    exerciseId: it.card.id,
+    exerciseVersion: it.card.version,
+    ...(equipment ? { equipment } : {}),
+    perSide: it.card.perSide,
+    loadBasis: it.card.loadBasis,
+  };
+  const steps: SetStep[] = [];
+  if (it.warmupSet) {
+    steps.push({
+      ...base,
+      id: `e${exIdx + 1}w`,
+      setType: 'warmup',
+      setIndex: 1,
+      setCount: 1,
+      targetRepMin: 6,
+      targetRepMax: 8,
+      restTargetSec: 60,
+      restRangeSec: [45, 75],
+    });
+  }
+  for (let s = 1; s <= it.sets; s++) {
+    steps.push({
+      ...base,
+      id: `e${exIdx + 1}s${s}`,
+      setType: 'working',
+      setIndex: s,
+      setCount: it.sets,
+      targetRepMin: p.repMin,
+      targetRepMax: p.repMax,
+      restTargetSec: p.restRange[0],
+      restRangeSec: [p.restRange[0], p.restRange[1]],
+      ...(last !== undefined ? { suggestedLoadKg: last } : {}),
+    });
+  }
+  return steps;
+}
+
 export function buildStrengthWorkout(a: StrengthArgs): BuildResult {
   const short = a.minutes <= 15;
   const preference =
@@ -264,7 +346,7 @@ export function buildStrengthWorkout(a: StrengthArgs): BuildResult {
   const used = new Set<string>();
   const missing: MovementPattern[] = [];
   const reasonCodes: string[] = [];
-  let items: PlannedExercise[] = [];
+  const planned: PlannedExercise[] = [];
 
   for (const slot of slots) {
     const card = pickExercise(a.cards, a.ctx, {
@@ -284,72 +366,21 @@ export function buildStrengthWorkout(a: StrengthArgs): BuildResult {
     }
     used.add(card.id);
     const p = prescriptionFor(a.goal, a.experience, slot.pattern);
-    const sets = Math.max(1, short ? 2 : p.sets - (a.intensity === 'light' ? 1 : 0));
+    const lightDrop = a.intensity === 'light' ? 1 : 0;
+    const sets = Math.max(1, short ? 2 : p.sets - lightDrop);
     const loadable = card.loadBasis !== 'bodyweight' && card.loadBasis !== 'band';
-    items.push({ card, priority: slot.priority, pattern: slot.pattern, sets, warmupSet: loadable && items.length < 2 });
+    planned.push({ card, priority: slot.priority, pattern: slot.pattern, sets, warmupSet: loadable && planned.length < 2 });
   }
 
-  if (items.length === 0) return { ok: false, reasonCodes: [...reasonCodes, 'too_few_exercises'] };
-
-  const budget = a.minutes * 60;
-  while (estimateSec(items, a) > budget && items.length > 2) {
-    const worst = items.reduce((w, it, i) => (it.priority >= (items[w] as PlannedExercise).priority ? i : w), 0);
-    items = items.filter((_, i) => i !== worst);
-    reasonCodes.push('trimmed_for_time');
-  }
-  if (estimateSec(items, a) > budget) {
-    items = items.map((it) => ({ ...it, warmupSet: false }));
-  }
-  if (estimateSec(items, a) > budget) {
-    items = items.map((it) => ({ ...it, sets: Math.min(it.sets, 2) }));
-  }
-  if (estimateSec(items, a) > budget) reasonCodes.push('over_time_budget');
+  if (planned.length === 0) return { ok: false, reasonCodes: [...reasonCodes, 'too_few_exercises'] };
+  const items = fitToBudget(planned, a, reasonCodes);
 
   const warmDur = strengthWarmupSec(a.minutes) * 1000;
   const warmParts = a.minutes <= 15 ? 4 : 5;
   const steps: PlanStep[] = [
     ...auxSteps(a.cards, a.ctx, 'warmup', Array.from({ length: warmParts }, () => warmDur / warmParts), 'w'),
+    ...items.flatMap((it, exIdx) => exerciseSteps(it, exIdx, a)),
   ];
-  items.forEach((it, exIdx) => {
-    const p = prescriptionFor(a.goal, a.experience, it.pattern);
-    const equipment = primaryEquipment(it.card, a.ctx.equipment);
-    const last = a.lastLoads.get(loadKey(it.card.id, equipment));
-    const base: Omit<SetStep, 'id' | 'setType' | 'setIndex' | 'setCount' | 'targetRepMin' | 'targetRepMax' | 'restTargetSec' | 'restRangeSec'> = {
-      type: 'set',
-      exerciseId: it.card.id,
-      exerciseVersion: it.card.version,
-      ...(equipment ? { equipment } : {}),
-      perSide: it.card.perSide,
-      loadBasis: it.card.loadBasis,
-    };
-    if (it.warmupSet) {
-      steps.push({
-        ...base,
-        id: `e${exIdx + 1}w`,
-        setType: 'warmup',
-        setIndex: 1,
-        setCount: 1,
-        targetRepMin: 6,
-        targetRepMax: 8,
-        restTargetSec: 60,
-        restRangeSec: [45, 75],
-      });
-    }
-    for (let s = 1; s <= it.sets; s++) {
-      steps.push({
-        ...base,
-        id: `e${exIdx + 1}s${s}`,
-        setType: 'working',
-        setIndex: s,
-        setCount: it.sets,
-        targetRepMin: p.repMin,
-        targetRepMax: p.repMax,
-        restTargetSec: p.restRange[0],
-        restRangeSec: [p.restRange[0], p.restRange[1]],
-        ...(last !== undefined ? { suggestedLoadKg: last } : {}),
-      });
-    }
-  });
   const coolDur = strengthCooldownSec(a.minutes) * 1000;
   steps.push(...auxSteps(a.cards, a.ctx, 'cooldown', a.minutes <= 15 ? [coolDur] : [coolDur - 60_000, 60_000], 'c'));
 

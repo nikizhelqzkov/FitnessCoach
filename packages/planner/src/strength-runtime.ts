@@ -87,70 +87,103 @@ function closeRest(rt: StrengthRuntime, at: number): Record<string, SetResult> {
   return { ...rt.results, [prevId]: { ...prev, restActualSec: Math.round(Math.max(0, at - rt.restStartedAt) / 1000) } };
 }
 
+function isIgnored(rt: StrengthRuntime, cmd: StrengthCommand): boolean {
+  if (cmd.commandId && rt.recentCommandIds.includes(cmd.commandId)) return true;
+  if (cmd.seq !== undefined && cmd.seq <= rt.seq) return true;
+  return rt.state === 'completed' || rt.state === 'stopped';
+}
+
+function recordSet(
+  rt: StrengthRuntime,
+  base: StrengthRuntime,
+  cmd: Extract<StrengthCommand, { type: 'complete_set' | 'skip_set' }>,
+): StrengthRuntime {
+  const currentId = rt.setIds[rt.index];
+  if (rt.state !== 'running' || rt.phase !== 'work' || !currentId) return rt;
+  const result: SetResult =
+    cmd.type === 'complete_set' ? { completion: 'completed', ...cmd.result } : { completion: 'skipped' };
+  return {
+    ...base,
+    results: { ...rt.results, [currentId]: result },
+    index: rt.index + 1,
+    phase: 'rest',
+    restStartedAt: cmd.at,
+    restTargetMs: cmd.restTargetSec * 1000,
+    restExtraMs: 0,
+  };
+}
+
+function nextSet(rt: StrengthRuntime, base: StrengthRuntime, at: number): StrengthRuntime {
+  if (rt.state !== 'running' || rt.phase !== 'rest') return rt;
+  return { ...base, results: closeRest(rt, at), phase: 'work', restStartedAt: null, restExtraMs: 0 };
+}
+
+function addSet(rt: StrengthRuntime, base: StrengthRuntime, newSetId: string): StrengthRuntime {
+  if (!isActive(rt.state) || rt.setIds.includes(newSetId)) return rt;
+  const ids = [...rt.setIds];
+  ids.splice(rt.index, 0, newSetId);
+  return { ...base, setIds: ids };
+}
+
+function editSet(
+  rt: StrengthRuntime,
+  base: StrengthRuntime,
+  setId: string,
+  result: Omit<SetResult, 'completion' | 'restActualSec'>,
+): StrengthRuntime {
+  const existing = rt.results[setId];
+  if (!existing) return rt;
+  return { ...base, results: { ...rt.results, [setId]: { ...existing, ...result, completion: 'completed' } } };
+}
+
+function resumeStrength(rt: StrengthRuntime, base: StrengthRuntime, at: number): StrengthRuntime {
+  if (rt.state !== 'paused' || rt.pauseStartedAt === null) return rt;
+  return { ...base, state: 'running', pausedAccumMs: rt.pausedAccumMs + (at - rt.pauseStartedAt), pauseStartedAt: null };
+}
+
+function endStrength(rt: StrengthRuntime, base: StrengthRuntime, at: number, finish: boolean): StrengthRuntime {
+  const closePause = rt.pauseStartedAt !== null ? Math.max(0, at - rt.pauseStartedAt) : 0;
+  return {
+    ...base,
+    results: closeRest(rt, at),
+    state: finish && rt.state !== 'ready' ? 'completed' : 'stopped',
+    endedAt: at,
+    pausedAccumMs: rt.pausedAccumMs + closePause,
+    pauseStartedAt: null,
+    phase: 'work',
+    restStartedAt: null,
+  };
+}
+
 export function reduceStrength(rt: StrengthRuntime, cmd: StrengthCommand): StrengthRuntime {
-  if (cmd.commandId && rt.recentCommandIds.includes(cmd.commandId)) return rt;
-  if (cmd.seq !== undefined && cmd.seq <= rt.seq) return rt;
-  if (rt.state === 'completed' || rt.state === 'stopped') return rt;
+  if (isIgnored(rt, cmd)) return rt;
   const base: StrengthRuntime = {
     ...rt,
     seq: Math.max(rt.seq + 1, cmd.seq ?? 0),
     recentCommandIds: cmd.commandId ? [...rt.recentCommandIds, cmd.commandId].slice(-64) : rt.recentCommandIds,
   };
-  const currentId = rt.setIds[rt.index];
 
   switch (cmd.type) {
     case 'start':
       return rt.state === 'ready' ? { ...base, state: 'running', startedAt: cmd.at } : rt;
     case 'complete_set':
-    case 'skip_set': {
-      if (rt.state !== 'running' || rt.phase !== 'work' || !currentId) return rt;
-      const result: SetResult =
-        cmd.type === 'complete_set' ? { completion: 'completed', ...cmd.result } : { completion: 'skipped' };
-      return {
-        ...base,
-        results: { ...rt.results, [currentId]: result },
-        index: rt.index + 1,
-        phase: 'rest',
-        restStartedAt: cmd.at,
-        restTargetMs: cmd.restTargetSec * 1000,
-        restExtraMs: 0,
-      };
-    }
+    case 'skip_set':
+      return recordSet(rt, base, cmd);
     case 'next_set':
-      if (rt.state !== 'running' || rt.phase !== 'rest') return rt;
-      return { ...base, results: closeRest(rt, cmd.at), phase: 'work', restStartedAt: null, restExtraMs: 0 };
+      return nextSet(rt, base, cmd.at);
     case 'extend_rest':
       if (rt.phase !== 'rest') return rt;
       return { ...base, restExtraMs: rt.restExtraMs + Math.max(0, cmd.ms) };
-    case 'add_set': {
-      if (!isActive(rt.state) || rt.setIds.includes(cmd.newSetId)) return rt;
-      const ids = [...rt.setIds];
-      ids.splice(rt.index, 0, cmd.newSetId);
-      return { ...base, setIds: ids };
-    }
-    case 'edit_set': {
-      const existing = rt.results[cmd.setId];
-      if (!existing) return rt;
-      return { ...base, results: { ...rt.results, [cmd.setId]: { ...existing, ...cmd.result, completion: 'completed' } } };
-    }
+    case 'add_set':
+      return addSet(rt, base, cmd.newSetId);
+    case 'edit_set':
+      return editSet(rt, base, cmd.setId, cmd.result);
     case 'pause':
       return rt.state === 'running' ? { ...base, state: 'paused', pauseStartedAt: cmd.at } : rt;
     case 'resume':
-      if (rt.state !== 'paused' || rt.pauseStartedAt === null) return rt;
-      return { ...base, state: 'running', pausedAccumMs: rt.pausedAccumMs + (cmd.at - rt.pauseStartedAt), pauseStartedAt: null };
+      return resumeStrength(rt, base, cmd.at);
     case 'stop':
-    case 'finish': {
-      const closePause = rt.pauseStartedAt !== null ? Math.max(0, cmd.at - rt.pauseStartedAt) : 0;
-      return {
-        ...base,
-        results: closeRest(rt, cmd.at),
-        state: cmd.type === 'finish' && rt.state !== 'ready' ? 'completed' : 'stopped',
-        endedAt: cmd.at,
-        pausedAccumMs: rt.pausedAccumMs + closePause,
-        pauseStartedAt: null,
-        phase: 'work',
-        restStartedAt: null,
-      };
-    }
+    case 'finish':
+      return endStrength(rt, base, cmd.at, cmd.type === 'finish');
   }
 }

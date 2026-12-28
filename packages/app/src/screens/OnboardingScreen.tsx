@@ -23,6 +23,7 @@ import { colors, spacing, type } from '../theme';
 
 type Update = (patch: Partial<OnboardingDraft>) => void;
 type T = (key: string, params?: Record<string, string | number>) => string;
+type StepProps = Readonly<{ d: OnboardingDraft; set: Update; t: T }>;
 
 const HOME_EQUIPMENT: Equipment[] = [
   'wall', 'chair', 'mat', 'pullup_bar', 'bands', 'band_anchor', 'dumbbells', 'kettlebell', 'bench', 'stationary_bike', 'treadmill',
@@ -32,7 +33,7 @@ const MINUTES = [15, 30, 45, 60];
 
 const toggleIn = <V,>(list: readonly V[], v: V): V[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-function AgeStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
+function AgeStep({ d, set, t }: StepProps) {
   const [text, setText] = useState(d.age ? String(d.age) : '');
   const check = checkAge(text);
   return (
@@ -53,7 +54,7 @@ function AgeStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
   );
 }
 
-function StyleStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
+function StyleStep({ d, set, t }: StepProps) {
   return (
     <>
       <ChoiceList
@@ -71,7 +72,7 @@ function StyleStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
   );
 }
 
-function StyleConfirmStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
+function StyleConfirmStep({ d, set, t }: StepProps) {
   const suggestion = suggestStyle({
     goal: d.goal ?? 'general_fitness',
     experience: d.weightExperience ?? 'beginner',
@@ -96,13 +97,13 @@ function ConfirmableNumber({
   check,
   onValue,
   t,
-}: {
+}: Readonly<{
   label: string;
   initial?: number;
   check: (s: string) => FieldCheck;
   onValue: (v: number | undefined) => void;
   t: T;
-}) {
+}>) {
   const [text, setText] = useState(initial !== undefined ? String(initial).replace('.', ',') : '');
   const c = check(text);
   return (
@@ -138,7 +139,7 @@ function ConfirmableNumber({
   );
 }
 
-function BodyStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
+function BodyStep({ d, set, t }: StepProps) {
   const [target, setTarget] = useState(d.targetWeightChangeKg !== undefined ? String(d.targetWeightChangeKg) : '');
   return (
     <>
@@ -152,7 +153,7 @@ function BodyStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
           setTarget(s);
           const neg = s.trim().startsWith('-');
           const n = parseDecimal(s.replace('-', ''));
-          set({ targetWeightChangeKg: n === undefined ? undefined : neg ? -n : n });
+          set({ targetWeightChangeKg: neg && n !== undefined ? -n : n });
         }}
       />
       {isAggressiveWeightGoal(d.targetWeightChangeKg) && <Banner>{t('safety.aggressiveGoal')}</Banner>}
@@ -160,7 +161,7 @@ function BodyStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
   );
 }
 
-function ActivityStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
+function ActivityStep({ d, set, t }: StepProps) {
   const comfort = (v: Comfort) => ({ value: v, label: t(`comfort.${v}`) });
   const comforts = (['yes', 'with_help', 'no', 'unknown'] as const).map(comfort);
   return (
@@ -179,7 +180,7 @@ function ActivityStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) 
   );
 }
 
-function SafetyStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
+function SafetyStep({ d, set, t }: StepProps) {
   const keys = Object.keys(d.safety) as (keyof SafetyAnswers)[];
   return (
     <>
@@ -202,7 +203,7 @@ function SafetyStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
   );
 }
 
-function LocationsStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
+function LocationsStep({ d, set, t }: StepProps) {
   const kinds = d.locations.map((l) => l.kind);
   const toggleKind = (kind: LocationKind) => {
     const exists = d.locations.some((l) => l.kind === kind);
@@ -244,7 +245,7 @@ function LocationsStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T })
   );
 }
 
-function ScheduleStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
+function ScheduleStep({ d, set, t }: StepProps) {
   const setDay = (weekday: number, sd: ScheduleDay | undefined) =>
     set({ schedule: [...d.schedule.filter((s) => s.weekday !== weekday), ...(sd ? [sd] : [])] });
   return (
@@ -281,7 +282,7 @@ function ScheduleStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) 
   );
 }
 
-function TrackingStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) {
+function TrackingStep({ d, set, t }: StepProps) {
   const keys = Object.keys(d.tracking) as (keyof Tracking)[];
   return (
     <>
@@ -296,7 +297,7 @@ function TrackingStep({ d, set, t }: { d: OnboardingDraft; set: Update; t: T }) 
   );
 }
 
-function StepBody({ step, d, set, t }: { step: StepId; d: OnboardingDraft; set: Update; t: T }) {
+function StepBody({ step, d, set, t }: Readonly<{ step: StepId; d: OnboardingDraft; set: Update; t: T }>) {
   switch (step) {
     case 'age':
       return <AgeStep d={d} set={set} t={t} />;
@@ -342,10 +343,10 @@ function StepBody({ step, d, set, t }: { step: StepId; d: OnboardingDraft; set: 
 export function OnboardingScreen({
   initial,
   onFinish,
-}: {
+}: Readonly<{
   initial: OnboardingDraft;
   onFinish: (draft: OnboardingDraft) => void;
-}) {
+}>) {
   const { t } = useI18n();
   const [draft, setDraft] = useState(initial);
   const [index, setIndex] = useState(0);

@@ -8,11 +8,11 @@ export function Screen({
   children,
   scroll = true,
   underHeader = false,
-}: {
+}: Readonly<{
   children: React.ReactNode;
   scroll?: boolean;
   underHeader?: boolean;
-}) {
+}>) {
   return (
     <SafeAreaView style={styles.screen} edges={underHeader ? ['left', 'right'] : ['top', 'left', 'right']}>
       {scroll ? <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView> : <View style={styles.content}>{children}</View>}
@@ -20,7 +20,7 @@ export function Screen({
   );
 }
 
-export function Title({ children }: { children: React.ReactNode }) {
+export function Title({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <Text style={styles.title} accessibilityRole="header">
       {children}
@@ -28,7 +28,7 @@ export function Title({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function Heading({ children }: { children: React.ReactNode }) {
+export function Heading({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <Text style={styles.heading} accessibilityRole="header">
       {children}
@@ -36,15 +36,15 @@ export function Heading({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function Body({ children, muted = false }: { children: React.ReactNode; muted?: boolean }) {
+export function Body({ children, muted = false }: Readonly<{ children: React.ReactNode; muted?: boolean }>) {
   return <Text style={[styles.body, muted && styles.muted]}>{children}</Text>;
 }
 
-export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+export function Card({ children, style }: Readonly<{ children: React.ReactNode; style?: ViewStyle }>) {
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-export function Banner({ children }: { children: React.ReactNode }) {
+export function Banner({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <View style={styles.banner} accessibilityRole="alert">
       <Text style={styles.bannerText}>{children}</Text>
@@ -57,12 +57,12 @@ export function Button({
   onPress,
   variant = 'primary',
   disabled = false,
-}: {
+}: Readonly<{
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
-}) {
+}>) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -80,7 +80,7 @@ export function Button({
   );
 }
 
-export function Row({ children }: { children: React.ReactNode }) {
+export function Row({ children }: Readonly<{ children: React.ReactNode }>) {
   return <View style={styles.row}>{children}</View>;
 }
 

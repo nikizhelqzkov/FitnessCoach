@@ -10,7 +10,7 @@ import { colors, spacing, type } from '../theme';
 
 const CATEGORY_ORDER = ['bodyweight', 'bar_bands', 'free_weights', 'machines', 'cardio', 'warmup', 'cooldown'] as const;
 
-export function ExerciseLibraryScreen({ onOpen }: { onOpen: (id: string) => void }) {
+export function ExerciseLibraryScreen({ onOpen }: Readonly<{ onOpen: (id: string) => void }>) {
   const { t, locale } = useI18n();
   return (
     <Screen underHeader>
@@ -45,7 +45,7 @@ function equipmentText(card: ExerciseCard, t: (k: string) => string): string {
   return card.equipment.map((group) => group.map((e) => t(`equipment.${e}`)).join(' / ')).join(' + ');
 }
 
-export function ExerciseDetailScreen({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
+export function ExerciseDetailScreen({ id, onOpen }: Readonly<{ id: string; onOpen: (id: string) => void }>) {
   const { t, locale } = useI18n();
   const card = getExercise(id);
   if (!card) return null;
@@ -66,14 +66,14 @@ export function ExerciseDetailScreen({ id, onOpen }: { id: string; onOpen: (id: 
       {card.limitationNote && <Banner>{localize(card.limitationNote, locale)}</Banner>}
       <Card>
         <Heading>{t('screens.exercise.cues')}</Heading>
-        {card.cues.map((c, i) => (
-          <Body key={i}>• {localize(c, locale)}</Body>
+        {card.cues.map((c) => (
+          <Body key={c.bg}>• {localize(c, locale)}</Body>
         ))}
       </Card>
       <Card>
         <Heading>{t('screens.exercise.mistakes')}</Heading>
-        {card.mistakes.map((m, i) => (
-          <Body key={i}>• {localize(m, locale)}</Body>
+        {card.mistakes.map((m) => (
+          <Body key={m.bg}>• {localize(m, locale)}</Body>
         ))}
       </Card>
       {easier && (

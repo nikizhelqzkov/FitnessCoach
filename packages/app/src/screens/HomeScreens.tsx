@@ -7,7 +7,7 @@ import { Banner, Body, Button, Card, Heading, Screen, Title } from '../component
 import { useI18n } from '../i18n';
 import { useAppState, useDemoMedia } from '../state';
 
-export function WelcomeScreen({ onStart, onBrowse }: { onStart: () => void; onBrowse: () => void }) {
+export function WelcomeScreen({ onStart, onBrowse }: Readonly<{ onStart: () => void; onBrowse: () => void }>) {
   const { t } = useI18n();
   return (
     <Screen>
@@ -40,25 +40,28 @@ export function ProgressScreen() {
           <Card>
             <Heading>{t('screens.progress.summary', { done: completed, planned })}</Heading>
           </Card>
-          {finished.map((s) => (
-            <Card key={s.sessionId}>
-              <Heading>{`${s.localDate} · ${s.template ? t(`templates.${s.template}`) : ''}`}</Heading>
-              <Body>
-                {t('screens.progress.line', {
-                  minutes: Math.round(s.activeMs / 60000),
-                  effort: s.feedback?.effort ?? '–',
-                })}
-              </Body>
-              {s.state === 'stopped' && <Body muted>{t('screens.progress.stopped')}</Body>}
-            </Card>
-          ))}
+          {finished.map((s) => {
+            const templateLabel = s.template ? t(`templates.${s.template}`) : '';
+            return (
+              <Card key={s.sessionId}>
+                <Heading>{`${s.localDate} · ${templateLabel}`}</Heading>
+                <Body>
+                  {t('screens.progress.line', {
+                    minutes: Math.round(s.activeMs / 60000),
+                    effort: s.feedback?.effort ?? '–',
+                  })}
+                </Body>
+                {s.state === 'stopped' && <Body muted>{t('screens.progress.stopped')}</Body>}
+              </Card>
+            );
+          })}
         </>
       )}
     </Screen>
   );
 }
 
-export function ProfileScreen({ appVersion, onEdit, onDeleted }: { appVersion: string; onEdit: () => void; onDeleted: () => void }) {
+export function ProfileScreen({ appVersion, onEdit, onDeleted }: Readonly<{ appVersion: string; onEdit: () => void; onDeleted: () => void }>) {
   const { t } = useI18n();
   const { resetAll, updatePreferences } = useAppState();
   const demoMedia = useDemoMedia();

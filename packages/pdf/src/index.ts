@@ -61,13 +61,15 @@ function header(plan: Plan, ctx: PdfContext, days: readonly PlanDay[], subtitle:
   const drafts = days
     .flatMap((d) => exerciseIdsOf(d.workout))
     .some((id) => ctx.exercise(id)?.reviewStatus === 'draft');
+  const banner = drafts ? `<div class="banner">${e(ctx.t('app.demoContent'))}</div>` : '';
   return `<h1>${e(ctx.t('pdf.title'))} · ${e(subtitle)}</h1>
 <div class="meta">${e(ctx.t('pdf.generated', { date: ctx.issuedOn, revision: plan.revision, rules: plan.rulesVersion, catalog: plan.catalogVersion }))}</div>
-${drafts ? `<div class="banner">${e(ctx.t('app.demoContent'))}</div>` : ''}`;
+${banner}`;
 }
 
 function dayLabel(date: string, ctx: PdfContext): string {
-  return `${ctx.t(`weekdaysShort.${ctx.weekdayOf(date)}`)} ${date}`;
+  const weekday = ctx.t(`weekdaysShort.${ctx.weekdayOf(date)}`);
+  return `${weekday} ${date}`;
 }
 
 function workoutName(day: PlanDay, ctx: PdfContext): string {
@@ -95,9 +97,10 @@ function exerciseBlock(card: ExerciseCard, ctx: PdfContext): string {
   const easier = card.easierId ? ctx.exercise(card.easierId) : undefined;
   const cues = card.cues.map((c) => `<li>${e(localize(c, ctx.locale))}</li>`).join('');
   const note = card.limitationNote ? `<div class="small"><em>${e(localize(card.limitationNote, ctx.locale))}</em></div>` : '';
+  const alternative = easier ? `<div class="small">${e(ctx.t('pdf.alternative'))}: ${e(localize(easier.name, ctx.locale))}</div>` : '';
   return `<div class="ex">${figure(card)}<div class="txt"><strong>${e(localize(card.name, ctx.locale))}</strong>
 <div class="small">${e(localize(card.description, ctx.locale))}</div><ul class="small">${cues}</ul>
-${easier ? `<div class="small">${e(ctx.t('pdf.alternative'))}: ${e(localize(easier.name, ctx.locale))}</div>` : ''}${note}</div></div>`;
+${alternative}${note}</div></div>`;
 }
 
 function timedTimeline(steps: readonly TimedStep[], ctx: PdfContext): string {
@@ -107,8 +110,9 @@ function timedTimeline(steps: readonly TimedStep[], ctx: PdfContext): string {
       const from = acc;
       acc += s.durationMs;
       const card = s.exerciseId ? ctx.exercise(s.exerciseId) : undefined;
-      const what = card ? localize(card.name, ctx.locale) : ctx.t(`stepKinds.${s.kind}`);
-      return `<tr><td>${mmss(from)}–${mmss(acc)}</td><td>${e(ctx.t(`stepKinds.${s.kind}`))}</td><td>${e(what)}</td></tr>`;
+      const kindLabel = ctx.t(`stepKinds.${s.kind}`);
+      const what = card ? localize(card.name, ctx.locale) : kindLabel;
+      return `<tr><td>${mmss(from)}–${mmss(acc)}</td><td>${e(kindLabel)}</td><td>${e(what)}</td></tr>`;
     })
     .join('');
   return `<table><thead><tr><th>${e(ctx.t('pdf.time'))}</th><th></th><th>${e(ctx.t('pdf.action'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -124,9 +128,12 @@ function strengthTable(sets: readonly SetStep[], ctx: PdfContext): string {
       const first = working[0] ?? list[0];
       if (!card || !first) return '';
       const easier = card.easierId ? ctx.exercise(card.easierId) : undefined;
-      const reps = `${working.length} × ${first.targetRepMin}–${first.targetRepMax}${first.perSide ? ` ${ctx.t('session.perSide')}` : ''}`;
+      const perSide = first.perSide ? ` ${ctx.t('session.perSide')}` : '';
+      const reps = `${working.length} × ${first.targetRepMin}–${first.targetRepMax}${perSide}`;
       const blanks = working.map(() => '<span class="blank"></span>').join(' ');
-      return `<tr><td>${e(localize(card.name, ctx.locale))}</td><td>${e(first.equipment ? ctx.t(`equipment.${first.equipment}`) : '–')}</td><td>${e(reps)}</td><td>${e(ctx.t('common.seconds', { count: `${first.restRangeSec[0]}–${first.restRangeSec[1]}` }))}</td><td>${e(easier ? localize(easier.name, ctx.locale) : '–')}</td><td>${blanks}</td></tr>`;
+      const equipment = first.equipment ? ctx.t(`equipment.${first.equipment}`) : '–';
+      const restRange = `${first.restRangeSec[0]}–${first.restRangeSec[1]}`;
+      return `<tr><td>${e(localize(card.name, ctx.locale))}</td><td>${e(equipment)}</td><td>${e(reps)}</td><td>${e(ctx.t('common.seconds', { count: restRange }))}</td><td>${e(easier ? localize(easier.name, ctx.locale) : '–')}</td><td>${blanks}</td></tr>`;
     })
     .join('');
   return `<table><thead><tr><th>${e(ctx.t('pdf.exercise'))}</th><th>${e(ctx.t('pdf.equipment'))}</th><th>${e(ctx.t('pdf.setsReps'))}</th><th>${e(ctx.t('pdf.restHint'))}</th><th>${e(ctx.t('pdf.alternative'))}</th><th>${e(ctx.t('pdf.actual'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -174,18 +181,16 @@ export function renderDayPdf(plan: Plan, date: string, ctx: PdfContext): string 
   return documentHtml(ctx.t('pdf.title'), body, ctx.locale);
 }
 
+function calendarCell(d: PlanDay, ctx: PdfContext): string {
+  const name = d.kind === 'training' ? workoutName(d, ctx) : '–';
+  const minutes = d.plannedMinutes ? `<br>${e(ctx.t('common.minutes', { count: d.plannedMinutes }))}` : '';
+  return `<td>${e(dayLabel(d.date, ctx))}<br><strong>${e(name)}</strong>${minutes} <span class="box"></span></td>`;
+}
+
 export function renderCalendarPdf(plan: Plan, ctx: PdfContext): string {
   const weeks = Array.from({ length: 8 }, (_, w) => plan.days.slice(w * 7, w * 7 + 7));
   const rows = weeks
-    .map(
-      (days, w) =>
-        `<tr><th>${e(ctx.t('pdf.week', { n: w + 1 }))}</th>${days
-          .map(
-            (d) =>
-              `<td>${e(dayLabel(d.date, ctx))}<br><strong>${e(d.kind === 'training' ? workoutName(d, ctx) : '–')}</strong>${d.plannedMinutes ? `<br>${e(ctx.t('common.minutes', { count: d.plannedMinutes }))}` : ''} <span class="box"></span></td>`,
-          )
-          .join('')}</tr>`,
-    )
+    .map((days, w) => `<tr><th>${e(ctx.t('pdf.week', { n: w + 1 }))}</th>${days.map((d) => calendarCell(d, ctx)).join('')}</tr>`)
     .join('');
   const body = `${header(plan, ctx, plan.days, ctx.t('pdf.calendarTitle'))}<p class="small">${e(ctx.t('pdf.preliminary'))}</p><table class="calendar"><tbody>${rows}</tbody></table>`;
   return documentHtml(ctx.t('pdf.calendarTitle'), body, ctx.locale);

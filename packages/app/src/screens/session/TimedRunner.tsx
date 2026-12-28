@@ -23,13 +23,13 @@ export function TimedRunner({
   rounds,
   onSwap,
   onEnd,
-}: {
+}: Readonly<{
   steps: TimedStep[];
   tone: CommandTone;
   rounds?: number;
   onSwap?: (stepIndex: number) => TimedStep[] | undefined;
   onEnd: (outcome: TimedOutcome) => void;
-}) {
+}>) {
   const { t, locale } = useI18n();
   const { platform } = useAppState();
   const [current, setCurrent] = useState(steps);
@@ -130,7 +130,7 @@ export function TimedRunner({
           <Button label={t('session.resume')} onPress={() => dispatch('resume')} disabled={rt.state !== 'paused'} />
         )}
         <Button variant="secondary" label={t('session.skip')} onPress={() => dispatch('skip')} />
-        {onSwap && card?.easierId && (
+        {onSwap && card?.easierId ? (
           <Button
             variant="secondary"
             label={t('session.swap')}
@@ -139,7 +139,7 @@ export function TimedRunner({
               if (swapped) setCurrent(swapped);
             }}
           />
-        )}
+        ) : null}
       </Row>
       <Row>
         <Button variant="danger" label={t('session.stop')} onPress={confirmStop} />

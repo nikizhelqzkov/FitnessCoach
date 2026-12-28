@@ -59,6 +59,30 @@ function weekFlags(week: number, firstTrainingInWeek: boolean): DayFlag[] {
   return flags;
 }
 
+interface TemplateCounters {
+  strength: number;
+  weekStrength: number;
+  weekInterval: number;
+}
+
+type DayTemplate = { template: TemplateCode; mode: WorkoutMode };
+
+function strengthDay(c: TemplateCounters, sequence: readonly TemplateCode[], cardioTail: boolean): DayTemplate {
+  const cardio = cardioTail && c.weekStrength >= 2;
+  c.weekStrength++;
+  if (cardio) return { template: 'CARDIO', mode: 'cardio' };
+  const template = sequence[c.strength % sequence.length] as TemplateCode;
+  c.strength++;
+  return { template, mode: 'strength' };
+}
+
+function intervalDay(c: TemplateCounters, weekTemplates: readonly TemplateCode[], location: Location | undefined): DayTemplate {
+  let template: TemplateCode = weekTemplates[c.weekInterval % Math.max(1, weekTemplates.length)] ?? 'A';
+  c.weekInterval++;
+  if (template !== 'R' && location?.kind === 'gym') template = 'G';
+  return { template, mode: template === 'R' ? 'recovery' : 'intervals' };
+}
+
 /**
  * Preliminary 56-day calendar. Recovery has priority over filling every free day:
  * extra calisthenics days become recovery; light intensity is decided during concretisation.
@@ -75,10 +99,8 @@ export function buildCalendar(profile: Profile, startDate: string): CalendarDay[
   const cardioTail = (profile.goal === 'endurance' || profile.goal === 'weight_management') && strengthPerWeek >= 3;
 
   const days: CalendarDay[] = [];
-  let strengthCounter = 0;
+  const counters: TemplateCounters = { strength: 0, weekStrength: 0, weekInterval: 0 };
   let weekIntervals: TemplateCode[] = [];
-  let weekIntervalIdx = 0;
-  let weekStrengthIdx = 0;
   let firstInWeek = true;
 
   for (let d = 0; d < PLAN_DAYS; d++) {
@@ -86,8 +108,8 @@ export function buildCalendar(profile: Profile, startDate: string): CalendarDay[
     const week = Math.floor(d / 7) + 1;
     if (d % 7 === 0) {
       weekIntervals = intervalWeek(intervalsPerWeek, week - 1);
-      weekIntervalIdx = 0;
-      weekStrengthIdx = 0;
+      counters.weekInterval = 0;
+      counters.weekStrength = 0;
       firstInWeek = true;
     }
     const sd = byWeekday.get(isoWeekday(date));
@@ -95,26 +117,11 @@ export function buildCalendar(profile: Profile, startDate: string): CalendarDay[
       days.push({ date, week, kind: 'rest', flags: week === 4 ? ['deload'] : [], walkSuggested: true });
       continue;
     }
-    const location = locations.get(sd.locationId);
     const family = families.get(sd.weekday) ?? 'intervals';
-    let template: TemplateCode;
-    let mode: WorkoutMode;
-    if (family === 'strength') {
-      if (cardioTail && weekStrengthIdx >= 2) {
-        template = 'CARDIO';
-        mode = 'cardio';
-      } else {
-        template = strengthSeq[strengthCounter % strengthSeq.length] as TemplateCode;
-        strengthCounter++;
-        mode = 'strength';
-      }
-      weekStrengthIdx++;
-    } else {
-      template = weekIntervals[weekIntervalIdx % Math.max(1, weekIntervals.length)] ?? 'A';
-      weekIntervalIdx++;
-      if (template !== 'R' && location?.kind === 'gym') template = 'G';
-      mode = template === 'R' ? 'recovery' : 'intervals';
-    }
+    const { template, mode } =
+      family === 'strength'
+        ? strengthDay(counters, strengthSeq, cardioTail)
+        : intervalDay(counters, weekIntervals, locations.get(sd.locationId));
 
     days.push({
       date,

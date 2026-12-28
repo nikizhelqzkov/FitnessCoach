@@ -31,7 +31,7 @@ export function summarizeIntervalSession(rec: SessionRecord): IntervalSessionSum
     localDate: rec.localDate,
     ...(rec.template ? { template: rec.template } : {}),
     plannedMinutes: rec.plannedMinutes,
-    workSec: first && first.type === 'timed' ? Math.round(first.durationMs / 1000) : 0,
+    workSec: first?.type === 'timed' ? Math.round(first.durationMs / 1000) : 0,
     workTotal: work.length,
     workConfirmed: work.filter((s) => s.completion === 'completed').length,
     ...(rec.feedback ? { feedback: rec.feedback } : {}),
@@ -79,10 +79,18 @@ function stepBackState(p: ProgressionState): { next: ProgressionState; change: A
     return { next: { ...p, workSec: to }, change: { kind: 'work_rest', fromWorkSec: p.workSec, toWorkSec: to } };
   }
   const entries = Object.entries(p.levels) as [TrainedPattern, number][];
-  const [pattern, level] = entries.reduce((best, e) => (e[1] > best[1] ? e : best));
+  const [pattern, level] = entries.reduce((best, e) => (e[1] > best[1] ? e : best), entries[0] as [TrainedPattern, number]);
   if (level <= 1) return { next: p, change: undefined };
   const levels: PatternLevels = { ...p.levels, [pattern]: level - 1 };
   return { next: { ...p, levels }, change: { kind: 'level', pattern, fromLevel: level, toLevel: level - 1 } };
+}
+
+function reportsPain(f: Feedback | undefined): boolean {
+  return f?.discomfort === 'pain' || f?.discomfort === 'alarming' || f?.stopReason === 'pain' || f?.stopReason === 'alarming_symptom';
+}
+
+function reportsHardSession(f: Feedback | undefined): boolean {
+  return f !== undefined && (f.technique === 'poor' || f.effort >= 8 || f.stopReason === 'fatigue');
 }
 
 /**
@@ -97,17 +105,17 @@ export function decideIntervalAdaptation(args: {
   hasHarderVariant: (pattern: TrainedPattern, level: number) => boolean;
 }): IntervalDecision {
   const { history, progression: p } = args;
-  const last = history[history.length - 1];
+  const last = history.at(-1);
   if (!last) return decision('keep', 'no_history', p);
 
   const f = last.feedback;
-  if (f && (f.discomfort === 'pain' || f.discomfort === 'alarming' || f.stopReason === 'pain' || f.stopReason === 'alarming_symptom')) {
+  if (reportsPain(f)) {
     return decision('stop', 'pain_reported', p);
   }
-  if (f && f.stopReason === 'interruption') {
+  if (f?.stopReason === 'interruption') {
     return decision('keep', 'interrupted_keep_level', p);
   }
-  if (f && (f.technique === 'poor' || f.effort >= 8 || f.stopReason === 'fatigue')) {
+  if (reportsHardSession(f)) {
     const back = stepBackState(p);
     return decision('step_back', 'hard_session', back.next, back.change ? { change: back.change } : {});
   }
@@ -117,7 +125,7 @@ export function decideIntervalAdaptation(args: {
   }
   if (!f) return decision('keep', 'missing_feedback', p);
 
-  const prev = history[history.length - 2];
+  const prev = history.at(-2);
   if (!prev || !comparable(prev, last) || !isEasyAndClean(prev) || !isEasyAndClean(last)) {
     return decision('keep', 'criteria_not_met', p);
   }
@@ -214,7 +222,7 @@ export function decideLoadProgression(args: {
   performances: readonly ExercisePerformance[];
   availableLoads?: readonly number[];
 }): AdaptationDecision {
-  const last = args.performances[args.performances.length - 1];
+  const last = args.performances.at(-1);
   if (!last) return loadDecision('keep', 'no_history');
   if (last.discomfort === 'pain' || last.discomfort === 'alarming') return loadDecision('stop', 'pain_reported');
   const missedReps = last.workingSets.some(
@@ -223,7 +231,7 @@ export function decideLoadProgression(args: {
   if (last.workingSets.some((s) => s.technique === 'poor') || (last.effort ?? 0) >= 9 || missedReps) {
     return loadDecision('reduce', 'hard_session');
   }
-  const prev = args.performances[args.performances.length - 2];
+  const prev = args.performances.at(-2);
   if (!prev) return loadDecision('keep', 'criteria_not_met');
   const sameSetup = prev.equipment === last.equipment && prev.loadKg === last.loadKg && last.loadKg !== undefined;
   const hasFeedback = last.workingSets.every((s) => s.repsInReserve !== undefined && s.technique !== undefined);

@@ -68,19 +68,19 @@ export function ExerciseFigure({
   size,
   animated = true,
   label,
-}: {
+}: Readonly<{
   media: ExerciseMedia;
   size: number;
   animated?: boolean;
   label: string;
-}) {
+}>) {
   const reduceMotion = useReduceMotion();
   const moving = animated && !reduceMotion;
   const phase = usePhase(moving);
   const prims = useMemo(() => renderFigure(media, moving ? pingPong(phase) : 0), [media, phase, moving]);
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${CANVAS} ${CANVAS}`} accessibilityLabel={label} accessible>
-      {prims.map(draw)}
+      {prims.map((p, i) => draw(p, i))}
     </Svg>
   );
 }

@@ -66,7 +66,7 @@ function Tabs({ navigation, appVersion }: NativeStackScreenProps<RootParams, 'Ta
   );
 }
 
-export function RootNavigator({ appVersion }: { appVersion: string }) {
+export function RootNavigator({ appVersion }: Readonly<{ appVersion: string }>) {
   const { t } = useI18n();
   const { ready, profile, plan, completeOnboarding } = useAppState();
   const initialRoute = useRef<'Tabs' | 'Welcome' | null>(null);

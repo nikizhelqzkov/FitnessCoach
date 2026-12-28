@@ -9,7 +9,7 @@ interface I18nValue {
 
 const I18nContext = createContext<I18nValue>({ locale: 'bg', t: createTranslator('bg') });
 
-export function I18nProvider({ locale, children }: { locale: Locale; children: React.ReactNode }) {
+export function I18nProvider({ locale, children }: Readonly<{ locale: Locale; children: React.ReactNode }>) {
   const value = useMemo(() => ({ locale, t: createTranslator(locale) }), [locale]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

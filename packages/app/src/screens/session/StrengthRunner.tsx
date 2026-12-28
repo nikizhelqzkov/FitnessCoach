@@ -27,14 +27,14 @@ function previousSet(history: readonly SessionRecord[], step: SetStep): { reps: 
     const done = [...r.steps]
       .reverse()
       .find((s) => s.type === 'set' && s.exerciseId === step.exerciseId && s.setType === 'working' && s.completion === 'completed');
-    if (done && done.type === 'set' && done.actualReps !== undefined) {
+    if (done?.type === 'set' && done.actualReps !== undefined) {
       return { reps: done.actualReps, ...(done.loadKg !== undefined ? { load: done.loadKg } : {}) };
     }
   }
   return undefined;
 }
 
-function Stepper({ label, value, onChange, step, min = 0 }: { label: string; value: number; onChange: (v: number) => void; step: number; min?: number }) {
+function Stepper({ label, value, onChange, step, min = 0 }: Readonly<{ label: string; value: number; onChange: (v: number) => void; step: number; min?: number }>) {
   return (
     <View style={styles.stepper}>
       <Text style={styles.stepperLabel}>{label}</Text>
@@ -51,7 +51,7 @@ function Stepper({ label, value, onChange, step, min = 0 }: { label: string; val
   );
 }
 
-export function StrengthRunner({ sets: initialSets, tone, onEnd }: { sets: SetStep[]; tone: CommandTone; onEnd: (o: StrengthOutcome) => void }) {
+export function StrengthRunner({ sets: initialSets, tone, onEnd }: Readonly<{ sets: SetStep[]; tone: CommandTone; onEnd: (o: StrengthOutcome) => void }>) {
   const { t, locale } = useI18n();
   const { platform, sessions } = useAppState();
   const [sets, setSets] = useState(initialSets);

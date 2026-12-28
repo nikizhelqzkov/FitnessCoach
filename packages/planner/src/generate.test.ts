@@ -31,7 +31,7 @@ describe('generatePlan – basics', () => {
     expect(PlanSchema.parse(plan)).toBeTruthy();
     expect(plan.days).toHaveLength(56);
     const firstWeek = plan.days.slice(0, 7).filter((d) => d.kind === 'training');
-    expect(firstWeek.length).toBe(3);
+    expect(firstWeek).toHaveLength(3);
     expect(firstWeek.every((d) => d.workout)).toBe(true);
     expect(plan.days.slice(7).some((d) => d.workout)).toBe(false);
   });
