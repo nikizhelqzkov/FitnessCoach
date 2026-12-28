@@ -60,6 +60,10 @@ def main() -> None:
             "status": old["status"] if keep_status else "draft",
         })
         print(f"{item_id}: {video.stat().st_size // 1024} KB", flush=True)
+    keep = {e["file"] for e in entries} | {e["poster"] for e in entries}
+    for stale in [*VIDEO.glob("*.mp4"), *VIDEO.glob("*.jpg")]:
+        if stale.name not in keep:
+            stale.unlink()
     MANIFEST.write_text(json.dumps({"version": 1, "videos": entries}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

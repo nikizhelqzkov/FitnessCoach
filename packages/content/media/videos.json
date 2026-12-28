@@ -1,20 +1,4 @@
 {
   "version": 1,
-  "videos": [
-    {
-      "exerciseId": "bw.chair_stand_assisted",
-      "file": "bw.chair_stand_assisted.mp4",
-      "poster": "bw.chair_stand_assisted.jpg",
-      "trainer": "f",
-      "model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
-      "license": "Apache-2.0",
-      "seed": 3701592035,
-      "width": 704,
-      "height": 416,
-      "durationMs": 2542,
-      "sha256": "39f2b67572a1ab6f757420aabec9f8b9c3863c6656dc43860972f0228b47f29b",
-      "generatedAtUtc": "2026-12-28T23:19:55.000Z",
-      "status": "draft"
-    }
-  ]
+  "videos": []
 }

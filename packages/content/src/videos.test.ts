@@ -6,7 +6,8 @@ import { VIDEOS, videoFor } from './videos';
 interface PromptFile {
   trainers: Record<string, string>;
   scenes: Record<string, string>;
-  items: { id: string; name: string; trainer: string; scene: string; action: string }[];
+  motions: Record<string, string>;
+  items: { id: string; name: string; trainer: string; scene: string; motion: string; action: string }[];
 }
 
 const prompts = JSON.parse(readFileSync(new URL('../../../tools/media/prompts.json', import.meta.url), 'utf8')) as PromptFile;
@@ -19,6 +20,7 @@ describe('AI demo videos', () => {
     for (const p of prompts.items) {
       expect(prompts.trainers[p.trainer], p.id).toBeDefined();
       expect(prompts.scenes[p.scene], p.id).toBeDefined();
+      expect(prompts.motions[p.motion], p.id).toBeDefined();
       expect(p.name, p.id).toBe(EXERCISES.find((e) => e.id === p.id)?.name.bg);
     }
   });

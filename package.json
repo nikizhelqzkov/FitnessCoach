@@ -19,6 +19,9 @@
     "media:generate": "cd tools/media && caffeinate -i .venv/bin/python generate.py",
     "media:encode": "cd tools/media && .venv/bin/python encode.py",
     "media:review": "cd tools/media && .venv/bin/python review.py && open out/review.html",
+    "media:progress": "cd tools/media && .venv/bin/python progress.py",
+    "media:log": "tail -n 3 -f tools/media/out/generate.log | LC_ALL=C tr '\\r' '\\n'",
+    "media:stop": "pkill -f 'python generate.py' || true",
     "media:status": "cd tools/media && .venv/bin/python status.py"
   },
   "devDependencies": {
