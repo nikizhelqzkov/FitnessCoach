@@ -17,6 +17,14 @@ bash scripts/create-family-keystore.sh   # пита за парола в тер�
 
 ## 2. Сглобяване на release APK
 
+Една команда за телефона и часовника (пита за паролата; тя остава само в процеса на скрипта):
+
+```bash
+bash scripts/build-release.sh   # artifacts/FitnessCoach-{phone,wear}-v<версия>.apk + SHA256SUMS
+```
+
+Ръчно, само за телефона:
+
 ```bash
 source scripts/env.sh
 read -rs FC_KEYSTORE_PASSWORD && export FC_KEYSTORE_PASSWORD   # въведи паролата, не се показва
