@@ -79,6 +79,7 @@
     "m.lat_pulldown": { "title": "File:Lat pulldown exercise demonstration.webm", "startS": 0.0, "endS": 18.3 },
     "fw.barbell_squat": { "title": "File:Barbell back squat exercise demonstration.webm", "startS": 0.0, "endS": 14.0 },
     "bb.pullup": { "title": "File:Get Fit- Proper Pull-Up Technique, Marine Corps Air Station, Iwakuni, Japan 2026 (B-ROLL) (1017606).webm", "startS": 25.9, "endS": 41.0 },
-    "c.stationary_bike": { "title": "File:Men and women on exercise bikes (Source).webm", "startS": 0.0, "endS": 15.9 }
+    "c.stationary_bike": { "title": "File:Men and women on exercise bikes (Source).webm", "startS": 0.0, "endS": 15.9 },
+    "c.elliptical": { "pixabay": 1087, "startS": 1.0, "endS": 18.0 }
   }
 }

@@ -260,6 +260,23 @@
       "durationMs": 15840,
       "sha256": "8f7509fc9f6aa788f82268b76214985df08c279fd208943b946b764078a8b031",
       "status": "reviewed"
+    },
+    {
+      "exerciseId": "c.elliptical",
+      "file": "c.elliptical.mp4",
+      "poster": "c.elliptical.jpg",
+      "source": "pixabay",
+      "title": "elliptical trainer, outdoor gym, exercise, fitness, walking, workout, park, forest, pine tree, birch tree, red jacket, winter clothing, hat, glove, physical activity, recreation, health, nature, red, handle movement, autumn",
+      "author": "klimkin",
+      "license": "Pixabay Content License",
+      "licenseUrl": "https://pixabay.com/service/license-summary/",
+      "sourceUrl": "https://pixabay.com/videos/id-1087/",
+      "startMs": 1000,
+      "width": 1280,
+      "height": 720,
+      "durationMs": 17000,
+      "sha256": "af081f93d4ccee42923b6c01817c9e9010362c22d3c4c8098ffcda501633dfcd",
+      "status": "draft"
     }
   ]
 }
