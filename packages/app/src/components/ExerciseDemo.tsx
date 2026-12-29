@@ -22,6 +22,7 @@ const VideoSurfaceContext = createContext<VideoSurface | undefined>(undefined);
 export const VideoSurfaceProvider = VideoSurfaceContext.Provider;
 
 const MAX_VIDEO_WIDTH = 520;
+const MAX_VIDEO_SCREEN_SHARE = 0.45;
 
 export function ExerciseDemo({ card, size, animated = true }: Readonly<{ card: ExerciseCard; size: number; animated?: boolean }>) {
   const { t, locale } = useI18n();
@@ -33,13 +34,14 @@ export function ExerciseDemo({ card, size, animated = true }: Readonly<{ card: E
   if (!Surface || !video || preference !== 'video') {
     return <ExerciseFigure media={card.media} size={size} animated={animated} label={t('screens.exercise.illustration', { name })} />;
   }
-  const width = Math.min(window.width - spacing.l * 2, MAX_VIDEO_WIDTH);
+  const maxWidth = Math.min(window.width - spacing.l * 2, MAX_VIDEO_WIDTH);
+  const scale = Math.min(maxWidth / video.width, (window.height * MAX_VIDEO_SCREEN_SHARE) / video.height);
   return (
     <View style={styles.wrap}>
       <Surface
         file={video.file}
         paused={!animated}
-        style={[styles.video, { width, height: Math.round((width * video.height) / video.width) }]}
+        style={[styles.video, { width: Math.round(video.width * scale), height: Math.round(video.height * scale) }]}
         accessibilityLabel={t('media.videoLabel', { name })}
       />
       <Text style={styles.caption}>{t('media.credit', { author: video.author, license: video.license })}</Text>

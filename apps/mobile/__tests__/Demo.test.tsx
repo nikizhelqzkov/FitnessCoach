@@ -3,7 +3,7 @@ import type { VideoAsset } from '@fc/contracts';
 import { makeProfile } from '../../../packages/planner/src/test-fixtures';
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Text, View } from 'react-native';
+import { Dimensions, StyleSheet, Text, View } from 'react-native';
 import {
   AppStateProvider,
   ExerciseDemo,
@@ -31,15 +31,17 @@ const mockClip: VideoAsset = {
   status: 'draft',
 };
 
+const mockPortrait: VideoAsset = { ...mockClip, exerciseId: 'm.lat_pulldown', file: 'm.lat_pulldown.mp4', width: 720, height: 1280 };
+
 jest.mock('@fc/content', () => ({
   ...jest.requireActual('@fc/content'),
-  videoFor: (id: string) => (id === 'bw.march' ? mockClip : undefined),
+  videoFor: (id: string) => ({ 'bw.march': mockClip, 'm.lat_pulldown': mockPortrait })[id],
 }));
 
 const clock: Clock = { nowUtcMs: () => Date.parse('2027-01-04T08:00:00Z'), timezone: () => 'Europe/Sofia' };
 
-function FakeSurface({ file }: Readonly<VideoSurfaceProps>) {
-  return <View testID={`video:${file}`} />;
+function FakeSurface({ file, style }: Readonly<VideoSurfaceProps>) {
+  return <View testID={`video:${file}`} style={style} />;
 }
 
 async function renderDemo(id: string, demoMedia: 'video' | 'illustration', surface = true) {
@@ -61,8 +63,9 @@ async function renderDemo(id: string, demoMedia: 'video' | 'illustration', surfa
   });
   const videos = tree.root.findAll((n) => typeof n.props.testID === 'string' && n.props.testID.startsWith('video:'));
   const captions = tree.root.findAllByType(Text).map((n) => [].concat(n.props.children).join(''));
+  const box = StyleSheet.flatten(videos[0]?.props.style) as { width: number; height: number } | undefined;
   await ReactTestRenderer.act(async () => tree.unmount());
-  return { videos: videos.length, captions };
+  return { videos: videos.length, captions, box };
 }
 
 test('shows the real clip with author, licence and review state when video is preferred', async () => {
@@ -70,6 +73,12 @@ test('shows the real clip with author, licence and review state when video is pr
   expect(r.videos).toBeGreaterThan(0);
   expect(r.captions).toContain('Jane Doe · CC BY-SA 4.0 · Wikimedia Commons, откъс');
   expect(r.captions).toContain('Очаква преглед от треньор');
+});
+
+test('keeps a portrait clip within 45% of the screen height and its aspect ratio', async () => {
+  const { box } = await renderDemo('m.lat_pulldown', 'video');
+  expect(box?.height).toBeLessThanOrEqual(Dimensions.get('window').height * 0.45);
+  expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(720 / 1280, 2);
 });
 
 test('falls back to the illustration when the user prefers it, no clip exists or the platform has no player', async () => {
