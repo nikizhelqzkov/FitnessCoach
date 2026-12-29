@@ -1,15 +1,20 @@
 """Real exercise clips under the Pixabay Content License, through the official Pixabay API.
 
-export PIXABAY_API_KEY=…                       your free key from https://pixabay.com/api/docs/ (terminal only, never in Git)
+Key (free, https://pixabay.com/api/docs/), never in chat or Git – once into the macOS Keychain:
+    security add-generic-password -s fitnesscoach-pixabay -a "$USER" -w      (asks for the key)
+or for one terminal: export PIXABAY_API_KEY=…
+
 python pixabay.py search [exerciseId...]       candidates for exercises without a clip; gallery out/pixabay/index.html
 python pixabay.py look <videoId> [from] [to]   12 frames of one clip (whole clip or between two seconds) to pick the trim
 """
 
+import functools
 import hashlib
 import html
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -18,23 +23,49 @@ import urllib.parse
 import commons
 
 API = "https://pixabay.com/api/videos/"
+KEYCHAIN_SERVICE = "fitnesscoach-pixabay"
 LICENSE = "Pixabay Content License"
 LICENSE_URL = "https://pixabay.com/service/license-summary/"
 OUT = commons.HERE / "out" / "pixabay"
 CACHE = OUT / "cache"
 CACHE_TTL_S = 24 * 3600
 REQUEST_GAP_S = 1.0
-PER_PAGE = 50
+PER_PAGE = 200
 MAX_CANDIDATES = 8
 MIN_SECONDS, MAX_SECONDS = 6, 120
 NOT_REAL = re.compile(r"\bai\b|ai[- ]generated|generated|animation|cartoon|3d|render|illustration", re.IGNORECASE)
+TRAINING = {
+    "fitness", "exercise", "exercises", "exercising", "workout", "gym", "training", "sport", "sports", "athlete",
+    "calisthenics", "bodyweight", "strength", "weightlifting", "bodybuilding", "pilates", "stretching", "cardio",
+    "physiotherapy", "rehabilitation", "crossfit", "kettlebell", "dumbbell", "dumbbells", "barbell", "aerobics",
+}
+FILLER = {"exercise", "the", "a", "with", "in", "on", "of"}
 
 
+@functools.cache
 def key() -> str:
     value = os.environ.get("PIXABAY_API_KEY", "").strip()
     if not value:
-        sys.exit("Set PIXABAY_API_KEY in this terminal first (export PIXABAY_API_KEY=…); see docs/MEDIA.md.")
+        found = subprocess.run(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-w"], capture_output=True, text=True)
+        value = found.stdout.strip() if found.returncode == 0 else ""
+    if not value:
+        sys.exit(f"No Pixabay key: security add-generic-password -s {KEYCHAIN_SERVICE} -a \"$USER\" -w   (see docs/MEDIA.md)")
     return value
+
+
+def words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z]+", text.lower()))
+
+
+def compact(text: str) -> str:
+    return re.sub(r"[^a-z]", "", text.lower())
+
+
+def relevant(tags: str, term: str) -> bool:
+    """Pixabay matches single words ("band" → rock bands), so every word of the exercise must be a tag word."""
+    have = words(tags)
+    named = (words(term) - FILLER) <= have or any(compact(term) in compact(t) for t in tags.split(","))
+    return named and bool(have & TRAINING)
 
 
 def api(**params: str | int) -> dict:
@@ -89,9 +120,9 @@ def find(terms: list[str]) -> list[dict]:
     for term in terms:
         for hit in api(q=term, per_page=PER_PAGE).get("hits", []):
             clip = describe(hit)
-            if clip and clip["id"] not in seen:
+            if clip and clip["id"] not in seen and relevant(hit.get("tags", ""), term):
                 seen[clip["id"]] = clip
-    return sorted(seen.values(), key=lambda c: -c["downloads"])[:MAX_CANDIDATES]
+    return list(seen.values())[:MAX_CANDIDATES]
 
 
 def search(ids: list[str]) -> None:
