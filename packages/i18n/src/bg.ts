@@ -6,7 +6,8 @@ export const bg = {
     storageError: 'Локалното хранилище не може да бъде отворено. Рестартирай приложението.',
   },
   media: {
-    credit: '{{author}} · {{license}} · Wikimedia Commons, откъс',
+    credit: '{{author}} · {{license}} · {{source}}, откъс',
+    sources: { commons: 'Wikimedia Commons', pixabay: 'Pixabay' },
     draft: 'Очаква преглед от треньор',
     videoLabel: 'Видео: {{name}}',
   },
@@ -501,7 +502,7 @@ export const bg = {
       settings: 'Настройки',
       demoMedia: 'Демонстрации на упражненията',
       demoVideo: 'Видео',
-      demoVideoHint: 'Реални клипове със свободен лиценз от Wikimedia Commons, с посочен автор.',
+      demoVideoHint: 'Реални клипове със свободен лиценз от Wikimedia Commons и Pixabay, с посочен автор.',
       demoIllustration: 'Илюстрации',
       demoIllustrationHint: 'Анимирани схеми. Пестят батерия.',
       demoVideoCoverage: 'Има видео за {{count}} от {{total}} упражнения; за останалите се показва илюстрация.',

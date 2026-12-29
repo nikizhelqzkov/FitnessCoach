@@ -46,7 +46,9 @@ export function ExerciseDemo({ card, size, animated = true }: Readonly<{ card: E
           accessibilityLabel={t('media.videoLabel', { name })}
         />
       </View>
-      <Text style={styles.caption}>{t('media.credit', { author: video.author, license: video.license })}</Text>
+      <Text style={styles.caption}>
+        {t('media.credit', { author: video.author, license: video.license, source: t(`media.sources.${video.source}`) })}
+      </Text>
       {video.status !== 'reviewed' && <Text style={styles.caption}>{t('media.draft')}</Text>}
     </View>
   );

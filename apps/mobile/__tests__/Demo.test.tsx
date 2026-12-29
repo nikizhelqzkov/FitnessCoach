@@ -19,6 +19,7 @@ const mockClip: VideoAsset = {
   exerciseId: 'bw.march',
   file: 'bw.march.mp4',
   poster: 'bw.march.jpg',
+  source: 'commons',
   title: 'March in place.webm',
   author: 'Jane Doe',
   license: 'CC BY-SA 4.0',
@@ -31,7 +32,16 @@ const mockClip: VideoAsset = {
   status: 'draft',
 };
 
-const mockPortrait: VideoAsset = { ...mockClip, exerciseId: 'm.lat_pulldown', file: 'm.lat_pulldown.mp4', width: 720, height: 1280 };
+const mockPortrait: VideoAsset = {
+  ...mockClip,
+  exerciseId: 'm.lat_pulldown',
+  file: 'm.lat_pulldown.mp4',
+  source: 'pixabay',
+  author: 'John Roe',
+  license: 'Pixabay Content License',
+  width: 720,
+  height: 1280,
+};
 
 jest.mock('@fc/content', () => ({
   ...jest.requireActual('@fc/content'),
@@ -76,9 +86,10 @@ test('shows the real clip with author, licence and review state when video is pr
 });
 
 test('keeps a portrait clip within 45% of the screen height and its aspect ratio', async () => {
-  const { box } = await renderDemo('m.lat_pulldown', 'video');
+  const { box, captions } = await renderDemo('m.lat_pulldown', 'video');
   expect(box?.height).toBeLessThanOrEqual(Dimensions.get('window').height * 0.45);
   expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(720 / 1280, 2);
+  expect(captions).toContain('John Roe · Pixabay Content License · Pixabay, откъс');
 });
 
 test('falls back to the illustration when the user prefers it, no clip exists or the platform has no player', async () => {

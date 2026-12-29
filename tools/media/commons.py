@@ -3,7 +3,6 @@
 python commons.py search [exerciseId...]       candidates + frame sheets in out/candidates (without ids: only exercises not searched yet),
                                                gallery out/candidates/index.html
 python commons.py look "File:…" [from] [to]   12 frames of a Commons clip (whole clip or between two seconds) to pick the trim
-python commons.py build                        downloads the clips chosen in sources.json and encodes them for the app
 """
 
 import hashlib
@@ -28,9 +27,6 @@ truststore.inject_into_ssl()
 HERE = Path(__file__).resolve().parent
 CANDIDATES = HERE / "out" / "candidates"
 DOWNLOADS = HERE / "out" / "downloads"
-MEDIA = HERE.parents[1] / "packages" / "content" / "media"
-VIDEO = MEDIA / "video"
-MANIFEST = MEDIA / "videos.json"
 SOURCES = HERE / "sources.json"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 API = "https://commons.wikimedia.org/w/api.php"
@@ -44,7 +40,6 @@ SHEET_FRAMES = 12
 TILE = "200:112"
 PREVIEW_HEIGHT = 240
 PREVIEW_WORKERS = 4
-APP_HEIGHT = 720
 RETRIES = 40
 RETRY_WAIT_S = 6
 
@@ -134,7 +129,7 @@ def lookup(title: str) -> dict:
 
 
 def source_url(clip: dict, height: int) -> str:
-    fitting = [d for d in clip["derivatives"] if d["height"] <= height and d["src"].endswith(".webm")]
+    fitting = [d for d in clip["derivatives"] if d["height"] <= height and d["src"].endswith((".webm", ".mp4"))]
     if min(clip["width"], clip["height"]) <= height or not fitting:
         return clip["original"]
     return max(fitting, key=lambda d: d["height"])["src"]
@@ -213,69 +208,12 @@ def look(title: str, start: float | None = None, end: float | None = None) -> No
     print(out, clip["durationS"], clip["license"], clip["author"], times)
 
 
-def encode(src: Path, exercise_id: str, start: float, end: float) -> tuple[Path, Path]:
-    video, poster = VIDEO / f"{exercise_id}.mp4", VIDEO / f"{exercise_id}.jpg"
-    ffmpeg("-ss", f"{start:.2f}", "-to", f"{end:.2f}", "-i", str(src), "-an",
-           "-vf", f"scale='if(gt(iw,ih),-2,min({APP_HEIGHT},iw))':'if(gt(iw,ih),min({APP_HEIGHT},ih),-2)'",
-           "-c:v", "libx264", "-profile:v", "main",
-           "-pix_fmt", "yuv420p", "-crf", "27", "-preset", "slow", "-movflags", "+faststart", str(video))
-    ffmpeg("-ss", "0.4", "-i", str(video), "-frames:v", "1", "-q:v", "4", str(poster))
-    return video, poster
-
-
-def probe(video: Path) -> tuple[int, int, int]:
-    out = subprocess.run([FFMPEG, "-hide_banner", "-i", str(video)], capture_output=True, text=True).stderr
-    size = re.search(r", (\d{2,5})x(\d{2,5})", out)
-    dur = re.search(r"Duration: (\d+):(\d+):([\d.]+)", out)
-    if not size or not dur:
-        sys.exit(f"cannot read {video}")
-    h, m, s = dur.groups()
-    return int(size[1]), int(size[2]), round((int(h) * 3600 + int(m) * 60 + float(s)) * 1000)
-
-
-def build() -> None:
-    chosen = json.loads(SOURCES.read_text(encoding="utf-8"))["clips"]
-    previous = {v["exerciseId"]: v for v in json.loads(MANIFEST.read_text(encoding="utf-8"))["videos"]} if MANIFEST.exists() else {}
-    VIDEO.mkdir(parents=True, exist_ok=True)
-    entries = []
-    for exercise_id, pick in chosen.items():
-        clip = lookup(pick["title"])
-        video, poster = encode(download(clip, APP_HEIGHT), exercise_id, pick["startS"], pick["endS"])
-        width, height, duration_ms = probe(video)
-        digest = hashlib.sha256(video.read_bytes()).hexdigest()
-        old = previous.get(exercise_id)
-        entries.append({
-            "exerciseId": exercise_id,
-            "file": video.name,
-            "poster": poster.name,
-            "title": clip["title"][5:],
-            "author": clip["author"],
-            "license": clip["license"],
-            **({"licenseUrl": clip["licenseUrl"]} if clip["licenseUrl"] else {}),
-            "sourceUrl": clip["sourceUrl"],
-            "startMs": round(pick["startS"] * 1000),
-            "width": width,
-            "height": height,
-            "durationMs": duration_ms,
-            "sha256": digest,
-            "status": old["status"] if old and old["sha256"] == digest else "draft",
-        })
-        print(f"{exercise_id}: {video.stat().st_size // 1024} KB · {clip['license']} · {clip['author']}", flush=True)
-    keep = {e["file"] for e in entries} | {e["poster"] for e in entries}
-    for stale in [*VIDEO.glob("*.mp4"), *VIDEO.glob("*.jpg")]:
-        if stale.name not in keep:
-            stale.unlink()
-    MANIFEST.write_text(json.dumps({"version": 2, "videos": entries}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-
-
 def main() -> None:
     command, args = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("", [])
     if command == "search":
         search(args)
     elif command == "look" and len(args) in (1, 3):
         look(args[0], *(float(a) for a in args[1:]))
-    elif command == "build":
-        build()
     else:
         sys.exit(__doc__)
 
