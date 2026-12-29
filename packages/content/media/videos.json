@@ -14,7 +14,7 @@
       "height": 720,
       "durationMs": 11210,
       "sha256": "c3f2bdbaff2f23fa8f8899c0e3496c88f505011820d86fd46e6ac04d5ebc29b3",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "bw.shallow_squat",
@@ -29,7 +29,7 @@
       "height": 240,
       "durationMs": 19520,
       "sha256": "1dd85108d6d2783e4ed40b1eacd9adc6a96b178e76218060ce05320fffb79270",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "wu.shallow_squat",
@@ -44,7 +44,7 @@
       "height": 240,
       "durationMs": 8310,
       "sha256": "9c762b304ab79ed09dad46e565246869cb034712eb66ef9bb07b8e1237da2f8a",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "bw.wall_pushup",
@@ -59,7 +59,7 @@
       "height": 240,
       "durationMs": 23010,
       "sha256": "110d7c43c134646aef7780f598efcf63bb844b1fa2001a683bb456719f41bdf7",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "bw.knee_pushup",
@@ -74,7 +74,7 @@
       "height": 240,
       "durationMs": 17830,
       "sha256": "89c0df0ddebeb0b161f9324cba080b03677cf3150d68b83331b0c88b09caa5e2",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "bw.pushup",
@@ -89,7 +89,7 @@
       "height": 480,
       "durationMs": 23490,
       "sha256": "69950f8e87773e4825744519bfc9b3786b00721e3c211d782766dfffb7702048",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "fw.db_shoulder_press",
@@ -104,7 +104,7 @@
       "height": 240,
       "durationMs": 22750,
       "sha256": "39debdaf5799c27600690fcab60672676101797c5030281ba023f1289f33eacc",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "m.shoulder_press",
@@ -119,21 +119,22 @@
       "height": 240,
       "durationMs": 13100,
       "sha256": "5e77496348d310f1af3a4275b175b58d9b63de9cf233203811b38fcf0095d427",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "m.leg_press",
       "file": "m.leg_press.mp4",
       "poster": "m.leg_press.jpg",
-      "title": "Muscle Strengthening at the Gym - Seated Leg Press.webm",
-      "author": "Centers for Disease Control and Prevention",
-      "license": "Public domain",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Muscle_Strengthening_at_the_Gym_-_Seated_Leg_Press.webm",
-      "startMs": 23500,
-      "width": 320,
-      "height": 240,
-      "durationMs": 13520,
-      "sha256": "82d18c59af1d9687a27d74701797a5c6f915a1c724cdf3e4ad2f26bc9b1f6544",
+      "title": "Hip Sled - How to perform a 45 degree leg press.webm",
+      "author": "FitnessScape",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hip_Sled_-_How_to_perform_a_45_degree_leg_press.webm",
+      "startMs": 46500,
+      "width": 1280,
+      "height": 720,
+      "durationMs": 13000,
+      "sha256": "2e2ca7899ee8b4afa3e2d5d0afb5baf9aeb877faffff4d1eafa76f9b6a643be7",
       "status": "draft"
     },
     {
@@ -149,7 +150,7 @@
       "height": 240,
       "durationMs": 20210,
       "sha256": "3b4b1cdacb0a55726cd6f74bcd4d17d7fcc68ec9ee4730e1179868d30e521e5e",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "m.leg_curl",
@@ -164,7 +165,7 @@
       "height": 240,
       "durationMs": 10860,
       "sha256": "a2135096e3427397b39f358e93f99fe9e0df3ae3f362ac3957fc7bbc3799c55a",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "m.leg_extension",
@@ -179,7 +180,7 @@
       "height": 240,
       "durationMs": 20670,
       "sha256": "0060bb68a96b245c320873a415288dac439b6510596cd7086c8a475eec869e2f",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "m.lat_pulldown",
@@ -195,7 +196,7 @@
       "height": 1280,
       "durationMs": 18280,
       "sha256": "313cdfb3034d1757fd5cecf7a65296c4ab243640bf66072b3ea3426fb5bbd34e",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "fw.barbell_squat",
@@ -211,7 +212,7 @@
       "height": 1280,
       "durationMs": 14000,
       "sha256": "28c21ade8211531831084db9425623b3df8cb8c7bd4be1cecc16b5db4b34a86e",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "bb.pullup",
@@ -226,7 +227,7 @@
       "height": 480,
       "durationMs": 15120,
       "sha256": "7db1f489c783a5b1a6d906882a6fa30396da547497551e962e3ff1d0c7a75b21",
-      "status": "draft"
+      "status": "reviewed"
     },
     {
       "exerciseId": "c.stationary_bike",
@@ -242,7 +243,7 @@
       "height": 480,
       "durationMs": 15840,
       "sha256": "8f7509fc9f6aa788f82268b76214985df08c279fd208943b946b764078a8b031",
-      "status": "draft"
+      "status": "reviewed"
     }
   ]
 }

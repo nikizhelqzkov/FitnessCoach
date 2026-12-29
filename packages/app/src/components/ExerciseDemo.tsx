@@ -38,12 +38,14 @@ export function ExerciseDemo({ card, size, animated = true }: Readonly<{ card: E
   const scale = Math.min(maxWidth / video.width, (window.height * MAX_VIDEO_SCREEN_SHARE) / video.height);
   return (
     <View style={styles.wrap}>
-      <Surface
-        file={video.file}
-        paused={!animated}
-        style={[styles.video, { width: Math.round(video.width * scale), height: Math.round(video.height * scale) }]}
-        accessibilityLabel={t('media.videoLabel', { name })}
-      />
+      <View style={styles.video}>
+        <Surface
+          file={video.file}
+          paused={!animated}
+          style={{ width: Math.round(video.width * scale), height: Math.round(video.height * scale) }}
+          accessibilityLabel={t('media.videoLabel', { name })}
+        />
+      </View>
       <Text style={styles.caption}>{t('media.credit', { author: video.author, license: video.license })}</Text>
       {video.status !== 'reviewed' && <Text style={styles.caption}>{t('media.draft')}</Text>}
     </View>

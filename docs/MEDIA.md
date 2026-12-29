@@ -30,12 +30,13 @@
 
 ## Покритие (29.12.2026)
 
-16 от 61 упражнения имат клип; всички са `draft` до прегледа на треньора.
+16 от 61 упражнения имат клип; 15 са одобрени от треньора (29.12.2026), лег пресата е сменена и чака преглед.
 
 | Източник | Лиценз | Упражнения |
 |---|---|---|
-| CDC „Muscle Strengthening at Home/at the Gym“, „30-Second Chair Stand Test“ | обществено достояние | `bw.chair_stand`, `bw.shallow_squat`, `wu.shallow_squat`, `bw.wall_pushup`, `bw.knee_pushup`, `fw.db_shoulder_press`, `m.shoulder_press`, `m.leg_press`, `m.chest_press`, `m.leg_curl`, `m.leg_extension` |
+| CDC „Muscle Strengthening at Home/at the Gym“, „30-Second Chair Stand Test“ | обществено достояние | `bw.chair_stand`, `bw.shallow_squat`, `wu.shallow_squat`, `bw.wall_pushup`, `bw.knee_pushup`, `fw.db_shoulder_press`, `m.shoulder_press`, `m.chest_press`, `m.leg_curl`, `m.leg_extension` |
 | US Navy SEALs, US Marine Corps | обществено достояние | `bw.pushup`, `bb.pullup` |
+| FitnessScape | CC BY 3.0 | `m.leg_press` (45°; клипът на CDC беше отхвърлен – непълна амплитуда) |
 | Your Move | CC BY-SA 4.0 | `m.lat_pulldown`, `fw.barbell_squat` |
 | University of Edinburgh | CC BY-SA 3.0 | `c.stationary_bike` |
 
