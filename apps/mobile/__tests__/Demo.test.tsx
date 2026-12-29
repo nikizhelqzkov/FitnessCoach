@@ -19,15 +19,15 @@ const mockClip: VideoAsset = {
   exerciseId: 'bw.march',
   file: 'bw.march.mp4',
   poster: 'bw.march.jpg',
-  trainer: 'f',
-  model: 'Wan-AI/Wan2.2-TI2V-5B-Diffusers',
-  license: 'Apache-2.0',
-  seed: 1,
-  width: 832,
-  height: 480,
-  durationMs: 3375,
+  title: 'March in place.webm',
+  author: 'Jane Doe',
+  license: 'CC BY-SA 4.0',
+  sourceUrl: 'https://commons.wikimedia.org/wiki/File:March_in_place.webm',
+  startMs: 2000,
+  width: 1280,
+  height: 720,
+  durationMs: 8000,
   sha256: 'a'.repeat(64),
-  generatedAtUtc: '2026-12-28T00:00:00.000Z',
   status: 'draft',
 };
 
@@ -65,10 +65,11 @@ async function renderDemo(id: string, demoMedia: 'video' | 'illustration', surfa
   return { videos: videos.length, captions };
 }
 
-test('shows the AI clip with a transparency label when video is preferred', async () => {
+test('shows the real clip with author, licence and review state when video is preferred', async () => {
   const r = await renderDemo('bw.march', 'video');
   expect(r.videos).toBeGreaterThan(0);
-  expect(r.captions).toContain('AI видео с въображаем човек · очаква преглед от треньор');
+  expect(r.captions).toContain('Jane Doe · CC BY-SA 4.0 · Wikimedia Commons, откъс');
+  expect(r.captions).toContain('Очаква преглед от треньор');
 });
 
 test('falls back to the illustration when the user prefers it, no clip exists or the platform has no player', async () => {

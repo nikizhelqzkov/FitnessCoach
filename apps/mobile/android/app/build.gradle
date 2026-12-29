@@ -92,7 +92,7 @@ android {
         versionCode 1
         versionName "0.1.0"
     }
-    // AI demo clips are shared with the PWA from packages/content/media (assets/video/*.mp4).
+    // Demo clips are shared with the PWA from packages/content/media (assets/video/*.mp4).
     sourceSets {
         main {
             assets.srcDirs += ["../../../../packages/content/media"]

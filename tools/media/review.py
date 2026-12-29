@@ -1,12 +1,10 @@
-"""Builds out/review.html: every exercise with its generated clip, a 16-frame sheet, trainer status and prompt."""
+"""Builds out/review.html: every exercise with its real clip from the app, author, licence, source and trainer status."""
 
 import html
 import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RAW = HERE / "out" / "raw"
-SHEETS = HERE / "out" / "sheets"
 MEDIA = HERE.parents[1] / "packages" / "content" / "media"
 OUT = HERE / "out" / "review.html"
 
@@ -19,36 +17,28 @@ STYLE = (
 )
 
 
-def card(item: dict, statuses: dict[str, str]) -> str:
-    clip = RAW / f"{item['id']}.mp4"
-    name = html.escape(item["name"])
-    if not clip.exists():
-        return f'<figure class="missing"><figcaption><b>{name}</b><code>{item["id"]}</code><span>чака генериране</span></figcaption></figure>'
-    meta = json.loads((RAW / f"{item['id']}.json").read_text(encoding="utf-8"))
-    status = statuses.get(item["id"], "")
-    sheet = SHEETS / f"{item['id']}.jpg"
-    label = STATUS_BG.get(status, "не е добавено в приложението (pnpm media:encode)")
+def card(exercise_id: str, name: str, video: dict | None) -> str:
+    title = f"<b>{html.escape(name)}</b><code>{exercise_id}</code>"
+    if not video:
+        return f'<figure class="missing"><figcaption>{title}<span>няма видео – показва се илюстрация</span></figcaption></figure>'
+    clip = MEDIA / "video" / video["file"]
     return (
-        f'<figure class="{html.escape(status)}"><video src="{clip.as_uri()}" controls muted loop playsinline preload="metadata"></video>'
-        + (f'<img src="{sheet.as_uri()}" alt="кадри">' if sheet.exists() else "")
-        + f'<figcaption><b>{name}</b><code>{item["id"]}</code>'
-        f'<span>{"жена" if item["trainer"] == "f" else "мъж"} · {meta["frames"] / meta["fps"]:.1f} s · {label}</span>'
-        f'<details><summary>промпт</summary>{html.escape(meta["prompt"])}</details></figcaption></figure>'
+        f'<figure class="{html.escape(video["status"])}"><video src="{clip.as_uri()}" controls muted loop playsinline preload="metadata"></video>'
+        f"<figcaption>{title}<span>{video['durationMs'] / 1000:.1f} s · {STATUS_BG[video['status']]}</span>"
+        f"<span>{html.escape(video['author'])} · {html.escape(video['license'])} · "
+        f'<a href="{html.escape(video["sourceUrl"])}">{html.escape(video["title"])}</a></span></figcaption></figure>'
     )
 
 
 def main() -> None:
-    items = json.loads((HERE / "prompts.json").read_text(encoding="utf-8"))["items"]
-    manifest = MEDIA / "videos.json"
-    videos = json.loads(manifest.read_text(encoding="utf-8"))["videos"] if manifest.exists() else []
-    statuses = {v["exerciseId"]: v["status"] for v in videos}
-    done = sum(1 for i in items if (RAW / f"{i['id']}.mp4").exists())
+    exercises = json.loads((HERE / "sources.json").read_text(encoding="utf-8"))["exercises"]
+    videos = {v["exerciseId"]: v for v in json.loads((MEDIA / "videos.json").read_text(encoding="utf-8"))["videos"]}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
-        f"<!doctype html><html lang=bg><meta charset=utf-8><title>FitnessCoach – AI видео</title><style>{STYLE}</style>"
-        f"<h1>AI видео: {done} от {len(items)} готови</h1>"
+        f"<!doctype html><html lang=bg><meta charset=utf-8><title>FitnessCoach – видео</title><style>{STYLE}</style>"
+        f"<h1>Реални клипове: {len(videos)} от {len(exercises)} упражнения</h1>"
         "<p>Одобри: <code>pnpm media:status reviewed &lt;id…&gt;</code> · Отхвърли: <code>pnpm media:status rejected &lt;id…&gt;</code></p>"
-        f"<main>{''.join(card(i, statuses) for i in items)}</main></html>",
+        f"<main>{''.join(card(k, ex['name'], videos.get(k)) for k, ex in exercises.items())}</main></html>",
         encoding="utf-8",
     )
     print(OUT)

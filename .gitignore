@@ -38,7 +38,7 @@ DerivedData/
 apps/web-family/dist/
 artifacts/
 
-# Local AI media generation (raw clips and Python env; final clips live in packages/content/media)
+# Media tooling (downloads, candidates and Python env; final clips live in packages/content/media)
 tools/media/.venv/
 tools/media/out/
 __pycache__/

@@ -15,14 +15,11 @@
     "lint": "eslint .",
     "verify": "pnpm typecheck && pnpm lint && pnpm test",
     "media:setup": "cd tools/media && UV_NATIVE_TLS=1 uv sync --frozen",
-    "media:download": "cd tools/media && .venv/bin/python download.py",
-    "media:generate": "cd tools/media && caffeinate -i .venv/bin/python generate.py",
-    "media:start": "cd tools/media && (nohup caffeinate -i .venv/bin/python generate.py --max-gb 24 < /dev/null > out/generate.log 2>&1 &) && echo 'started – pnpm media:progress'",
-    "media:encode": "cd tools/media && .venv/bin/python encode.py",
+    "media:search": "cd tools/media && .venv/bin/python commons.py search",
+    "media:candidates": "open tools/media/out/candidates/index.html",
+    "media:look": "cd tools/media && .venv/bin/python commons.py look",
+    "media:build": "cd tools/media && .venv/bin/python commons.py build",
     "media:review": "cd tools/media && .venv/bin/python review.py && open out/review.html",
-    "media:progress": "cd tools/media && .venv/bin/python progress.py",
-    "media:log": "tail -n 3 -f tools/media/out/generate.log | LC_ALL=C tr '\\r' '\\n'",
-    "media:stop": "pkill -f 'python generate.py' || true",
     "media:status": "cd tools/media && .venv/bin/python status.py"
   },
   "devDependencies": {

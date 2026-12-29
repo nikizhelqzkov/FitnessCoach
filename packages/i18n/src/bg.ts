@@ -6,9 +6,9 @@ export const bg = {
     storageError: 'Локалното хранилище не може да бъде отворено. Рестартирай приложението.',
   },
   media: {
-    aiVideo: 'AI видео с въображаем човек · одобрено от треньор',
-    aiVideoDraft: 'AI видео с въображаем човек · очаква преглед от треньор',
-    videoLabel: 'AI видео: {{name}}',
+    credit: '{{author}} · {{license}} · Wikimedia Commons, откъс',
+    draft: 'Очаква преглед от треньор',
+    videoLabel: 'Видео: {{name}}',
   },
   tabs: { today: 'Днес', plan: 'План', progress: 'Напредък', profile: 'Профил' },
   common: {
@@ -500,8 +500,8 @@ export const bg = {
       deleteConfirm: 'Ще изтрием профила, плана и историята от това устройство. Действието не може да се отмени.',
       settings: 'Настройки',
       demoMedia: 'Демонстрации на упражненията',
-      demoVideo: 'AI видео',
-      demoVideoHint: 'Реалистични клипове, създадени с изкуствен интелект. Хората в тях не съществуват.',
+      demoVideo: 'Видео',
+      demoVideoHint: 'Реални клипове със свободен лиценз от Wikimedia Commons, с посочен автор.',
       demoIllustration: 'Илюстрации',
       demoIllustrationHint: 'Анимирани схеми. Пестят батерия.',
       demoVideoCoverage: 'Има видео за {{count}} от {{total}} упражнения; за останалите се показва илюстрация.',

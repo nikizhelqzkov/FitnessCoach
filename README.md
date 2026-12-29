@@ -5,9 +5,9 @@
 
 > **Състояние:** На Android 17 емулатор работят анкетата, 8-седмичният план, тренировката (таймер, сигнали,
 > глас, работа при изгасен екран, възстановяване след затваряне), обратната връзка и адаптацията, историята,
-> теглото/храната, PDF печатът, криптираният архив и изборът „AI видео / илюстрации“. Galaxy Watch
-> приложението работи на Wear OS емулатор; PWA за iPhone – в браузър и без интернет. AI видеата се генерират
-> локално. Нищо не е проверявано на физическо устройство. Подробно: [TASKS.md](TASKS.md).
+> теглото/храната, PDF печатът, криптираният архив и изборът „видео / илюстрации“. Galaxy Watch
+> приложението работи на Wear OS емулатор; PWA за iPhone – в браузър и без интернет. Видеата са реални
+> откъси от Wikimedia Commons със свободен лиценз. Нищо не е проверявано на физическо устройство. Подробно: [TASKS.md](TASKS.md).
 
 | Документ | Съдържание |
 |---|---|
@@ -15,7 +15,7 @@
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Архитектура, адаптери, данни, сигурност |
 | [docs/RELEASE_ANDROID.md](docs/RELEASE_ANDROID.md) | Подписване и инсталиране на телефон и Galaxy Watch |
 | [docs/PWA_IPHONE.md](docs/PWA_IPHONE.md) | Уеб приложението за iPhone |
-| [docs/MEDIA.md](docs/MEDIA.md) | AI видео: генериране и преглед от треньора |
+| [docs/MEDIA.md](docs/MEDIA.md) | Видео: реални клипове със свободен лиценз и преглед от треньора |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Етапи и критерии за приемане |
 | [TASKS.md](TASKS.md) | Напредък с чекбоксове |
 | [AGENTS.md](AGENTS.md) | Постоянни правила за разработка |
@@ -73,7 +73,7 @@ sdkmanager "platform-tools" "emulator" "platforms;android-37.0" "build-tools;36.
 | `pnpm test:watch` | Vitest в режим наблюдение |
 | `pnpm --filter @fc/web-family build && pnpm --filter @fc/web-family preview` | PWA локално на http://localhost:4173 |
 | `cd apps/mobile/android && ./gradlew :wear:testDebugUnitTest :wear:assembleDebug` | Тестове и APK за часовника |
-| `pnpm media:*` | AI видео – виж [docs/MEDIA.md](docs/MEDIA.md) |
+| `pnpm media:*` | Видео – виж [docs/MEDIA.md](docs/MEDIA.md) |
 
 ### Стартиране на Android емулатор (debug)
 
@@ -97,7 +97,7 @@ apps/web-family    PWA за iPhone (Vite + react-native-web, IndexedDB + WebCryp
 packages/app       общи екрани, състояние, хранилище (Android + PWA)
 packages/contracts схеми и типове (zod), JSON фикстури
 packages/planner   план за 56 дни, адаптация, таймери
-packages/content   каталог упражнения (одобрен) + AI видео (media/)
+packages/content   каталог упражнения (одобрен) + видео (media/)
 packages/figure    параметрични анимирани илюстрации
 packages/i18n      български / английски
 packages/pdf       HTML шаблон за PDF
@@ -106,8 +106,8 @@ packages/pdf       HTML шаблон за PDF
 ## Съдържание и безопасност
 
 Текстовете и илюстрациите на 61-те упражнения са одобрени от треньора. Илюстрациите са собствена
-параметрична графика. Реалистичните видеоклипове са AI-генерирани локално с отворен модел и се
-показват с етикет, докато треньорът не ги одобри – виж [docs/MEDIA.md](docs/MEDIA.md). Изборът видео/илюстрация
+параметрична графика. Видеоклиповете са откъси с реални хора от Wikimedia Commons със свободен лиценз, с автор и
+лиценз под видеото, и са чернова, докато треньорът не ги одобри – виж [docs/MEDIA.md](docs/MEDIA.md). Изборът видео/илюстрация
 е в „Профил“.
 Приложението не поставя диагнози и спира автоматичния план при рискови отговори.
 
