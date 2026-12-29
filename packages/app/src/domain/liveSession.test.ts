@@ -99,7 +99,7 @@ describe('unfinished session: checkpoint → restore → record', () => {
     let srt = reduceStrength(createStrengthRuntime(sets.map((s) => s.id)), { type: 'start', at: 400_000 });
     srt = reduceStrength(srt, { type: 'complete_set', at: 460_000, result: { actualReps: 10, loadKg: 15, repsInReserve: 2, technique: 'good' }, restTargetSec: 60 });
     srt = reduceStrength(srt, { type: 'next_set', at: 520_000 });
-    srt = reduceStrength(srt, { type: 'add_set', at: 520_000, newSetId: extra.id });
+    srt = reduceStrength(srt, { type: 'add_set', at: 520_000, newSetId: extra.id, afterSetId: first.id });
     srt = reduceStrength(srt, { type: 'complete_set', at: 560_000, result: { actualReps: 8, loadKg: 15 }, restTargetSec: 60 });
     const live = {
       ...startLive(SESSION_ID, { mono: 100_000, utcMs: T0 }),

@@ -36,7 +36,7 @@ export type StrengthCommand = { at: number; commandId?: string; seq?: number } &
   | { type: 'skip_set'; restTargetSec: number }
   | { type: 'next_set' }
   | { type: 'extend_rest'; ms: number }
-  | { type: 'add_set'; newSetId: string }
+  | { type: 'add_set'; newSetId: string; afterSetId: string }
   | { type: 'edit_set'; setId: string; result: Omit<SetResult, 'completion' | 'restActualSec'> }
   | { type: 'pause' }
   | { type: 'resume' }
@@ -118,10 +118,11 @@ function nextSet(rt: StrengthRuntime, base: StrengthRuntime, at: number): Streng
   return { ...base, results: closeRest(rt, at), phase: 'work', restStartedAt: null, restExtraMs: 0 };
 }
 
-function addSet(rt: StrengthRuntime, base: StrengthRuntime, newSetId: string): StrengthRuntime {
+/** Inserts after `afterSetId`, but never before the current set, so finished sets keep their order. */
+function addSet(rt: StrengthRuntime, base: StrengthRuntime, newSetId: string, afterSetId: string): StrengthRuntime {
   if (!isActive(rt.state) || rt.setIds.includes(newSetId)) return rt;
   const ids = [...rt.setIds];
-  ids.splice(rt.index, 0, newSetId);
+  ids.splice(Math.max(rt.index, ids.indexOf(afterSetId) + 1), 0, newSetId);
   return { ...base, setIds: ids };
 }
 
@@ -175,7 +176,7 @@ export function reduceStrength(rt: StrengthRuntime, cmd: StrengthCommand): Stren
       if (rt.phase !== 'rest') return rt;
       return { ...base, restExtraMs: rt.restExtraMs + Math.max(0, cmd.ms) };
     case 'add_set':
-      return addSet(rt, base, cmd.newSetId);
+      return addSet(rt, base, cmd.newSetId, cmd.afterSetId);
     case 'edit_set':
       return editSet(rt, base, cmd.setId, cmd.result);
     case 'pause':

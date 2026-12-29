@@ -35,6 +35,26 @@ function previousSet(history: readonly SessionRecord[], step: SetStep): { reps: 
   return undefined;
 }
 
+/** The extra set follows the last set of the current exercise; that whole block becomes "of N + 1". */
+function withExtraSet(sets: readonly SetStep[], order: readonly string[], index: number, stamp: string) {
+  const byId = new Map(sets.map((s) => [s.id, s]));
+  const current = byId.get(order[index] ?? '');
+  if (!current) return undefined;
+  const inBlock = (id: string | undefined) => {
+    const s = id === undefined ? undefined : byId.get(id);
+    return s?.exerciseId === current.exerciseId && s.setType === current.setType;
+  };
+  let first = index;
+  while (inBlock(order[first - 1])) first--;
+  let last = index;
+  while (inBlock(order[last + 1])) last++;
+  const block = new Set(order.slice(first, last + 1));
+  const tail = byId.get(order[last] ?? '') ?? current;
+  const total = block.size + 1;
+  const extra: SetStep = { ...tail, id: `${tail.id}+${stamp}`, setIndex: total, setCount: total };
+  return { extra, afterSetId: tail.id, sets: [...sets.map((s) => (block.has(s.id) ? { ...s, setCount: total } : s)), extra] };
+}
+
 export function StrengthRunner({
   sets: initialSets,
   tone,
@@ -183,9 +203,10 @@ export function StrengthRunner({
   }
 
   const addSet = () => {
-    const id = `${current.id}+${Date.now().toString(36)}`;
-    setSets((s) => [...s, { ...current, id, setIndex: current.setCount + 1, setCount: current.setCount + 1 }]);
-    send({ type: 'add_set', at: at(), newSetId: id });
+    const added = withExtraSet(sets, rt.setIds, rt.index, Date.now().toString(36));
+    if (!added) return;
+    setSets(added.sets);
+    send({ type: 'add_set', at: at(), newSetId: added.extra.id, afterSetId: added.afterSetId });
   };
 
   return (

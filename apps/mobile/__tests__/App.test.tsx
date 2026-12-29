@@ -48,6 +48,33 @@ test('with a saved profile and plan the app opens on Today with the planned work
   await ReactTestRenderer.act(async () => tree.unmount());
 });
 
+test('opening the app in week 2 concretises the next seven days as a new plan revision', async () => {
+  const repository = new Repository(new MemoryStorage());
+  const profile = makeProfile();
+  const res = generatePlan({
+    profile,
+    catalog: CATALOG,
+    startDate: '2027-01-04',
+    seed: 'jest',
+    planId: '6a0c2f3e-1b4d-4e5f-8a9b-0c1d2e3f4a5b',
+    createdAtUtc: '2027-01-04T08:00:00.000Z',
+  });
+  if (res.status !== 'ok') throw new Error(res.status);
+  await repository.save('profiles', profile);
+  await repository.save('plans', res.plan);
+  const inWeek = (d: { date: string; kind: string }) => d.kind === 'training' && d.date >= '2027-01-13' && d.date <= '2027-01-19';
+  expect(res.plan.days.filter(inWeek).some((d) => !d.workout)).toBe(true);
+
+  const later: Clock = { nowUtcMs: () => Date.parse('2027-01-13T08:00:00Z'), timezone: () => 'Europe/Sofia' };
+  const tree = await render(<AppRoot appVersion="test" repository={repository} clock={later} />);
+  const saved = await repository.get('plans', res.plan.id);
+  expect(saved?.revision).toBe(res.plan.revision + 1);
+  const week = saved?.days.filter(inWeek) ?? [];
+  expect(week.length).toBeGreaterThan(0);
+  expect(week.every((d) => d.workout)).toBe(true);
+  await ReactTestRenderer.act(async () => tree.unmount());
+});
+
 test('exercise library lists every catalog card; reviewed catalog shows no demo banner', async () => {
   const tree = await render(
     <I18nProvider locale="bg">

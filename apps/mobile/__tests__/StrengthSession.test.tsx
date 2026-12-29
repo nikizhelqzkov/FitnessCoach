@@ -62,7 +62,7 @@ test('strength session: steppers, RIR/technique chips, +30 s rest, an added set,
 
   expect(texts(root)).toContain('Серия 2 от 3 · цел 8–12 на страна');
   await press(root, 'Добави серия');
-  expect(texts(root)).toContain('Серия 4 от 4 · цел 8–12 на страна');
+  expect(texts(root)).toContain('Серия 2 от 4 · цел 8–12 на страна');
   await tap(root, 'Повторения +');
   await tap(root, 'Тежест (kg) +', 8);
   await press(root, '0');
@@ -70,8 +70,9 @@ test('strength session: steppers, RIR/technique chips, +30 s rest, an added set,
   device.advance(40_000);
   await press(root, 'Завърши серия');
   await press(root, 'Следваща серия');
+  expect(texts(root)).toContain('Серия 3 от 4 · цел 8–12 на страна');
 
-  // The six planned sets that are left are skipped; the last one ends the strength part.
+  // The six planned sets that are left (including the added one) are skipped; the last one ends the strength part.
   for (let i = 0; i < 6; i++) {
     await press(root, 'Пропусни');
     if (i < 5) await press(root, 'Следваща серия');
@@ -103,11 +104,11 @@ test('strength session: steppers, RIR/technique chips, +30 s rest, an added set,
     feedback: { effort: 6, technique: 'good', discomfort: 'none' },
   });
   const sets = setSteps(record);
-  expect(sets.map((s) => s.id.split('+')[0])).toEqual(['e1w', 'e1s1', 'e1s2', 'e1s2', 'e1s3', 'e2w', 'e2s1', 'e2s2', 'e2s3']);
+  expect(sets.map((s) => s.id.split('+')[0])).toEqual(['e1w', 'e1s1', 'e1s2', 'e1s3', 'e1s3', 'e2w', 'e2s1', 'e2s2', 'e2s3']);
   expect(sets[0]).toMatchObject({ id: 'e1w', setType: 'warmup', completion: 'completed', actualReps: 8, loadKg: 2, repsInReserve: 2, technique: 'good', restActualSec: 95 });
   expect(sets[1]).toMatchObject({ id: 'e1s1', completion: 'completed', actualReps: 10, loadKg: 4, repsInReserve: 1, technique: 'ok', restActualSec: 60 });
-  expect(sets[2]?.id).toMatch(/^e1s2\+/);
-  expect(sets[2]).toMatchObject({ setType: 'working', completion: 'completed', actualReps: 9, loadKg: 4, repsInReserve: 0, technique: 'good' });
+  expect(sets[2]).toMatchObject({ id: 'e1s2', setType: 'working', completion: 'completed', actualReps: 9, loadKg: 4, repsInReserve: 0, technique: 'good' });
+  expect(sets[4]?.id).toMatch(/^e1s3\+/);
   expect(sets.slice(3).every((s) => s.completion === 'skipped' && s.actualReps === undefined)).toBe(true);
   expect(record.steps.filter((s) => s.type === 'timed').every((s) => s.completion === 'completed')).toBe(true);
   expect(await repository.get('checkpoints', 'active')).toBeUndefined();

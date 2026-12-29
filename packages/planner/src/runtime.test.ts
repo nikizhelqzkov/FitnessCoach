@@ -96,13 +96,23 @@ describe('strength runtime', () => {
     expect(rt.results['s1']?.actualReps).toBe(8);
   });
 
-  it('extends rest and adds an extra set at the current position', () => {
+  it('extends rest and adds an extra set after the given one, never before the current set', () => {
     let rt = createStrengthRuntime(['s1', 's2']);
     rt = reduceStrength(rt, { type: 'start', at: 0 });
     rt = reduceStrength(rt, { type: 'complete_set', at: 0, result: { actualReps: 10 }, restTargetSec: 60 });
     rt = reduceStrength(rt, { type: 'extend_rest', at: 1_000, ms: 30_000 });
     expect(restStatus(rt, 70_000).ready).toBe(false);
-    rt = reduceStrength(rt, { type: 'add_set', at: 2_000, newSetId: 's1x' });
+    rt = reduceStrength(rt, { type: 'add_set', at: 2_000, newSetId: 's1x', afterSetId: 's1' });
     expect(rt.setIds).toEqual(['s1', 's1x', 's2']);
+  });
+
+  it('an added set goes to the end of the exercise and the current set stays current', () => {
+    let rt = createStrengthRuntime(['a1', 'a2', 'a3', 'b1']);
+    rt = reduceStrength(rt, { type: 'start', at: 0 });
+    rt = reduceStrength(rt, { type: 'complete_set', at: 0, result: { actualReps: 10 }, restTargetSec: 60 });
+    rt = reduceStrength(rt, { type: 'next_set', at: 60_000 });
+    rt = reduceStrength(rt, { type: 'add_set', at: 61_000, newSetId: 'a4', afterSetId: 'a3' });
+    expect(rt.setIds).toEqual(['a1', 'a2', 'a3', 'a4', 'b1']);
+    expect(rt.setIds[rt.index]).toBe('a2');
   });
 });
