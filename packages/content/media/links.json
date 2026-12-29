@@ -1,0 +1,490 @@
+{
+  "version": 1,
+  "checkedAt": "2026-12-29",
+  "links": [
+    {
+      "exerciseId": "bw.chair_stand_assisted",
+      "youtubeId": "3rURYQYkoQs",
+      "title": "Sit-to-Stands – Your Exercise Solution (YES)",
+      "channel": "Arthritis Foundation",
+      "match": "exact",
+      "note": {
+        "bg": "Първо ниво „Hands on Armrests“ с помощ от подлакътниците."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.split_squat",
+      "youtubeId": "ewOOThQy_RM",
+      "title": "Stationary Lunge Exercise | Static Lunges for Glutes",
+      "channel": "FITBODY with Julie Lohre",
+      "match": "exact",
+      "note": {
+        "bg": "Стъпалата остават на място, тялото се движи нагоре и надолу."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.incline_pushup",
+      "youtubeId": "E--Ls5QtFqI",
+      "title": "Incline Push Up on Bench",
+      "channel": "OPEX Fitness",
+      "match": "exact",
+      "note": {
+        "bg": "Вариант с ръце върху пейка."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.scapular_retraction",
+      "youtubeId": "u_7VgcoVbpQ",
+      "title": "Shoulder Blade Squeeze – Your Exercise Solution (YES)",
+      "channel": "Arthritis Foundation",
+      "match": "exact",
+      "note": {
+        "bg": "Изпълнение от стоеж или седеж."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.prone_y_raise",
+      "youtubeId": "w1AWGKubE5U",
+      "title": "Prone Y Raise",
+      "channel": "Performance Course",
+      "match": "exact",
+      "note": {
+        "bg": "Ръцете образуват буквата Y."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.hip_hinge",
+      "youtubeId": "KScu0rUW4Vw",
+      "title": "Bodyweight Hip HInge",
+      "channel": "Latitude 32 Fitness",
+      "match": "exact",
+      "note": {
+        "bg": "Основно движение без тежест. За бавния вариант виж №41."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.glute_bridge",
+      "youtubeId": "tqp5XQPpTxY",
+      "title": "How To Do A Glute Bridge",
+      "channel": "PureGym",
+      "match": "exact",
+      "note": {
+        "bg": "На под, без допълнителна тежест."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.single_leg_hinge",
+      "youtubeId": "5VX6iEB3OwI",
+      "title": "Wall Supported Single Leg Hip Hinge Progression",
+      "channel": "Cole Streets",
+      "match": "variant",
+      "note": {
+        "bg": "В този вариант свободният крак се опира в стена."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.wall_plank",
+      "youtubeId": "o_-J9wtqrVY",
+      "title": "Standing Wall Planks",
+      "channel": "Dr Donald A Ozello DC, NSCA-CPT",
+      "match": "variant",
+      "note": {
+        "bg": "Прието е, че се търси статичен планк на предмишници срещу стена."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.bird_dog",
+      "youtubeId": "ZdAHe9_HeEw",
+      "title": "How to do a Bird Dog | Proper Form & Technique | NASM",
+      "channel": "National Academy of Sports Medicine",
+      "match": "exact",
+      "note": {
+        "bg": "Bird Dog с противоположни ръка и крак."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.dead_bug",
+      "youtubeId": "8NBNM8haZx0",
+      "title": "Physical Therapy - Dead Bug Exercise",
+      "channel": "ChoosePT",
+      "match": "exact",
+      "note": {
+        "bg": "Dead Bug от лег по гръб."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.march",
+      "youtubeId": "_Ox0N-Ab3Sc",
+      "title": "The Easiest Low-Impact Exercise You Can Do at Home | Marching on the Spot",
+      "channel": "Doctor O'Donovan",
+      "match": "variant",
+      "note": {
+        "bg": "Марш на място с ниско ударно натоварване. Тихото стъпване не е потвърдено."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bw.side_steps",
+      "youtubeId": "2eNnYcjwFDw",
+      "title": "Lateral Step Touch",
+      "channel": "What Would Deb Do?",
+      "match": "exact",
+      "note": {
+        "bg": "Вариант с прибиране на другия крак (step touch)."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bb.band_pull_apart",
+      "youtubeId": "LoBBo1dtY6I",
+      "title": "Band Pull Aparts | Resistance Band Shoulder Exercise",
+      "channel": "FITBODY with Julie Lohre",
+      "match": "exact",
+      "note": {
+        "bg": "Разтваряне на ръцете встрани."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bb.band_row",
+      "youtubeId": "O_IfpCfUvPk",
+      "title": "How To: Standing Banded Row",
+      "channel": "Live Lean TV Daily Exercises",
+      "match": "exact",
+      "note": {
+        "bg": "Гребане от стоеж с фиксиран ластик."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bb.band_press",
+      "youtubeId": "6-86jEAXA08",
+      "title": "How To: Standing Resistance Band Chest Press",
+      "channel": "Live Lean TV Daily Exercises",
+      "match": "exact",
+      "note": {
+        "bg": "Хоризонтално избутване пред гърди от стоеж."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bb.band_squat",
+      "youtubeId": "duP-UZsfOaQ",
+      "title": "How To Do Resistance Band Squat",
+      "channel": "Get Healthy U - with Chris Freytag",
+      "match": "exact",
+      "note": {
+        "bg": "Дълъг ластик под стъпалата с краища при раменете."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bb.band_hinge",
+      "youtubeId": "PWuRsRfnaFc",
+      "title": "Banded Good Morning - OPEX Exercise Library",
+      "channel": "OPEX Fitness",
+      "match": "exact",
+      "note": {
+        "bg": "Вариант Good Morning."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bb.band_pallof",
+      "youtubeId": "suXbr509tFQ",
+      "title": "Banded Standing Pallof Press - OPEX Exercise Library",
+      "channel": "OPEX Fitness",
+      "match": "exact",
+      "note": {
+        "bg": "Pallof press от стоеж с ластик."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "bb.assisted_pullup_band",
+      "youtubeId": "B_VkNQS5YLs",
+      "title": "How to do a Band Assisted Pull-Up | Proper Form & Technique | NASM",
+      "channel": "National Academy of Sports Medicine",
+      "match": "exact",
+      "note": {
+        "bg": "Набиране на лост с помощ от ластик."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "fw.goblet_squat",
+      "youtubeId": "CkFzgR55gho",
+      "title": "How to Perform Dumbbell Goblet Squat",
+      "channel": "Physique Development",
+      "match": "exact",
+      "note": {
+        "bg": "Goblet squat с един дъмбел."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "fw.box_squat",
+      "youtubeId": "ffJU3FNmqsY",
+      "title": "How to: Dumbbell Box Goblet Squat",
+      "channel": "Sami Leigh Fitness",
+      "match": "exact",
+      "note": {
+        "bg": "Авторът посочва пейка или кутия. Тежестта е индивидуална."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "fw.db_split_squat",
+      "youtubeId": "3TM-vVWuLYE",
+      "title": "How To Do A DUMBBELL FORWARD LUNGE | Exercise Demonstration Video and Guide",
+      "channel": "Live Lean TV Daily Exercises",
+      "match": "exact",
+      "note": {
+        "bg": "Избран е напад напред."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "fw.db_floor_press",
+      "youtubeId": "T0Y3OBF1bNI",
+      "title": "How To Do A Dumbbell Floor Press",
+      "channel": "PureGym",
+      "match": "exact",
+      "note": {
+        "bg": "От лег на пода."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "fw.db_bench_press",
+      "youtubeId": "YQ2s_Y7g5Qk",
+      "title": "Flat Dumbbell Bench Press",
+      "channel": "Renaissance Periodization",
+      "match": "exact",
+      "note": {
+        "bg": "Избрана е хоризонтална пейка."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "fw.db_row",
+      "youtubeId": "AL4AqxZNN0U",
+      "title": "HOW TO: Single Arm Dumbbell Row On A Bench",
+      "channel": "Goodlife Health Clubs",
+      "match": "exact",
+      "note": {
+        "bg": "Едностранно гребане с опора на пейка."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "fw.db_rdl",
+      "youtubeId": "hQgFixeXdZo",
+      "title": "Dumbbell Romanian (RDL) Deadlift |TECHNIQUE for Beginners",
+      "channel": "Mike Dewar | J2FIT Strength & Conditioning",
+      "match": "exact",
+      "note": {
+        "bg": "Демонстрация на движението. Тежестта е индивидуална."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "fw.db_glute_bridge",
+      "youtubeId": "cruqsnAyU6A",
+      "title": "How To Do A Glute Bridge With A Dumbbell",
+      "channel": "PureGym",
+      "match": "exact",
+      "note": {
+        "bg": "Мост от пода с дъмбел."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "fw.kb_deadlift",
+      "youtubeId": "hinonqqzatk",
+      "title": "How To Do a Kettlebell Deadlift | The Right Way | Well+Good",
+      "channel": "Well+Good",
+      "match": "exact",
+      "note": {
+        "bg": "Kettlebell deadlift."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "fw.farmer_carry",
+      "youtubeId": "nqGfgIVteoM",
+      "title": "The Farmer's Walk Dumbbell Tutorial - Discover the Benefits",
+      "channel": "Fit Father Project - Fitness For Busy Fathers",
+      "match": "exact",
+      "note": {
+        "bg": "Фермерска разходка с две тежести."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "m.incline_press",
+      "youtubeId": "o0Ud3RU59hw",
+      "title": "How to: Properly Use The Incline Chest Press Machine With Good Form (Hammer Strength)",
+      "channel": "Gerardi Performance",
+      "match": "exact",
+      "note": {
+        "bg": "Машина за горна част на гърдите."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "m.seated_row",
+      "youtubeId": "J9h9AZnXXpo",
+      "title": "Seated Low Cable Row",
+      "channel": "OPEX Fitness",
+      "match": "exact",
+      "note": {
+        "bg": "Вариант от седеж."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "m.assisted_pullup",
+      "youtubeId": "wFj808u2HWU",
+      "title": "How To Use The Assisted Pull Up Machine",
+      "channel": "PureGym",
+      "match": "exact",
+      "note": {
+        "bg": "Машина с противотежест."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "m.cable_pallof",
+      "youtubeId": "syYBcVbEAFk",
+      "title": "Cable Standing Pallof Press",
+      "channel": "OPEX Fitness",
+      "match": "exact",
+      "note": {
+        "bg": "Pallof press от стоеж на скрипец."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "m.face_pull",
+      "youtubeId": "0Po47vvj9g4",
+      "title": "How To Do Cable Face Pulls",
+      "channel": "PureGym",
+      "match": "exact",
+      "note": {
+        "bg": "Face pull с въже."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "m.pull_through",
+      "youtubeId": "4oZ_0_bQcOg",
+      "title": "How to Do Cable Pull Throughs",
+      "channel": "Chris and Eric Martinez",
+      "match": "exact",
+      "note": {
+        "bg": "Cable pull-through на долен скрипец."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "c.brisk_walk",
+      "youtubeId": "ludLE7q8Zas",
+      "title": "🚶‍♀️Here’s a step-by-step guide on how to do brisk walking:Brisk Walking Technique 🚶‍♀️",
+      "channel": "Dr Ram Physio",
+      "match": "exact",
+      "note": {
+        "bg": "Показателен пример за темпо и техника."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "c.treadmill_walk",
+      "youtubeId": "8i3Vrd95o2k",
+      "title": "HOW TO USE A TREADMILL | Beginner's Guide",
+      "channel": "Naomi Kong",
+      "match": "variant",
+      "note": {
+        "bg": "Общо въведение за начинаещи, включително управление на пътеката."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "wu.march_light",
+      "youtubeId": "9wl_AiNhYP0",
+      "title": "How to march on the spot",
+      "channel": "Rehab My Patient",
+      "match": "exact",
+      "note": {
+        "bg": "Марш на място. Избери лекия вариант за загряване."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "wu.shoulder_circles",
+      "youtubeId": "IKJZL4hvppw",
+      "title": "Shoulder Rolls",
+      "channel": "Coury & Buehler Physical Therapy",
+      "match": "exact",
+      "note": {
+        "bg": "Кръгове с раменете назад."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "wu.hip_hinge_slow",
+      "youtubeId": "Gs6--_Mk3WE",
+      "title": "How to Do a Standing Hip Hinge | Medbridge",
+      "channel": "Medbridge",
+      "match": "exact",
+      "note": {
+        "bg": "Контролирано движение от стоеж без тежест."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "cd.slow_steps",
+      "youtubeId": "u6u4BKwUVF8",
+      "title": "Cool Down Walk | Walk At Home",
+      "channel": "Walk at Home",
+      "match": "variant",
+      "note": {
+        "bg": "Цяла разпускаща разходка. Постепенното забавяне не е потвърдено като отделен сегмент."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "cd.breathing",
+      "youtubeId": "GqfrbGtorBE",
+      "title": "NHS Videos - Relaxation - Breathing Techniques",
+      "channel": "Coventry and Warwickshire Partnership NHS Trust",
+      "match": "exact",
+      "note": {
+        "bg": "Водено упражнение за релаксация от NHS."
+      },
+      "status": "draft"
+    },
+    {
+      "exerciseId": "cd.calf_stretch",
+      "youtubeId": "YTYQo4WvJHA",
+      "title": "Stretch Tutorial: Standing Calf Stretch On Wall",
+      "channel": "Travis Tarrant",
+      "match": "exact",
+      "note": {
+        "bg": "Разтягане от стоеж с опора на стена."
+      },
+      "status": "draft"
+    }
+  ]
+}

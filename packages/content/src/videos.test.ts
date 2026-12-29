@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { EXERCISES } from './index';
-import { VIDEOS, videoFor } from './videos';
+import { EXTERNAL_DEMOS, externalDemoFor, VIDEOS, videoFor } from './videos';
 
 interface SourcesFile {
   exercises: Record<string, { name: string; terms: string[] }>;
@@ -40,5 +40,17 @@ describe('real demo videos', () => {
 
   it('never offers a clip the trainer rejected', () => {
     for (const v of VIDEOS.filter((x) => x.status === 'rejected')) expect(videoFor(v.exerciseId)).toBeUndefined();
+  });
+
+  it('external links point to catalog cards, one per card, and rejected links are never offered', () => {
+    const ids = EXTERNAL_DEMOS.map((l) => l.exerciseId);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(EXERCISES.some((e) => e.id === id), id).toBe(true);
+    for (const l of EXTERNAL_DEMOS.filter((x) => x.status === 'rejected')) expect(externalDemoFor(l.exerciseId)).toBeUndefined();
+  });
+
+  it('every card has a bundled clip or an external demonstration', () => {
+    const uncovered = EXERCISES.filter((e) => !VIDEOS.some((v) => v.exerciseId === e.id) && !externalDemoFor(e.id));
+    expect(uncovered.map((e) => e.id)).toEqual([]);
   });
 });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LocalDate, LocalizedText } from './common';
 
 export const VIDEO_STATUSES = ['draft', 'reviewed', 'rejected'] as const;
 export const VideoStatus = z.enum(VIDEO_STATUSES);
@@ -33,3 +34,28 @@ export const VideoManifest = z.object({
   videos: z.array(VideoAsset),
 });
 export type VideoManifest = z.infer<typeof VideoManifest>;
+
+export const LINK_MATCHES = ['exact', 'variant'] as const;
+
+/** Demonstration on YouTube; only opened outside the app, never downloaded or embedded. */
+export const ExternalDemo = z.object({
+  exerciseId: z.string().min(1),
+  youtubeId: z.string().regex(/^[\w-]{11}$/),
+  title: z.string().min(1),
+  channel: z.string().min(1),
+  match: z.enum(LINK_MATCHES),
+  note: LocalizedText,
+  status: VideoStatus,
+});
+export type ExternalDemo = z.infer<typeof ExternalDemo>;
+
+export const ExternalDemoManifest = z.object({
+  version: z.literal(1),
+  checkedAt: LocalDate,
+  links: z.array(ExternalDemo),
+});
+export type ExternalDemoManifest = z.infer<typeof ExternalDemoManifest>;
+
+export function youtubeUrl(youtubeId: string): string {
+  return `https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}`;
+}

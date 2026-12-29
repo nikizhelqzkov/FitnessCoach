@@ -21,7 +21,7 @@ export const CATALOG: Catalog = { catalogVersion: CATALOG_VERSION, exercises: [.
 
 export const HAS_DRAFT_CONTENT = EXERCISES.some((e) => e.reviewStatus === 'draft');
 
-export { VIDEOS, videoFor } from './videos';
+export { EXTERNAL_DEMOS, externalDemoFor, VIDEOS, videoFor } from './videos';
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]));
 

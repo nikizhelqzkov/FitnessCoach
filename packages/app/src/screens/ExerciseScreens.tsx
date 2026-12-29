@@ -4,6 +4,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ExerciseDemo } from '../components/ExerciseDemo';
 import { ExerciseFigure } from '../components/ExerciseFigure';
+import { ExternalDemoLink } from '../components/ExternalDemoLink';
 import { Banner, Body, Card, Heading, Screen, Title } from '../components/ui';
 import { useI18n } from '../i18n';
 import { colors, spacing, type } from '../theme';
@@ -59,6 +60,7 @@ export function ExerciseDetailScreen({ id, onOpen }: Readonly<{ id: string; onOp
       <Card style={styles.figureCard}>
         <ExerciseDemo card={card} size={260} />
       </Card>
+      <ExternalDemoLink exerciseId={card.id} />
       <Body>{localize(card.description, locale)}</Body>
       <Body muted>
         {t('screens.exercise.equipment')}: {equipmentText(card, t)}

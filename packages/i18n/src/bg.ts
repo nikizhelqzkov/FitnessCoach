@@ -8,6 +8,13 @@ export const bg = {
   media: {
     credit: '{{author}} · {{license}} · {{source}}, откъс',
     sources: { commons: 'Wikimedia Commons', pixabay: 'Pixabay' },
+    external: {
+      watch: '▶ Гледай в YouTube',
+      source: '{{channel}} · „{{title}}“',
+      offline: 'Отваря се извън приложението и иска интернет.',
+      variant: 'Близък вариант: {{note}}',
+      openFailed: 'Връзката не може да се отвори. Провери дали има браузър или YouTube.',
+    },
     draft: 'Очаква преглед от треньор',
     videoLabel: 'Видео: {{name}}',
   },

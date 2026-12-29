@@ -1,27 +1,29 @@
-"""Sets the trainer decision for clips: python status.py reviewed|rejected|draft <exerciseId>..."""
+"""Sets the trainer decision for clips, or for the YouTube link of exercises without a clip:
+python status.py reviewed|rejected|draft <exerciseId>..."""
 
 import json
 import sys
 from pathlib import Path
 
-MANIFEST = Path(__file__).resolve().parents[2] / "packages" / "content" / "media" / "videos.json"
+MEDIA = Path(__file__).resolve().parents[2] / "packages" / "content" / "media"
+MANIFESTS = ((MEDIA / "videos.json", "videos"), (MEDIA / "links.json", "links"))
 STATUSES = {"draft", "reviewed", "rejected"}
 
 
 def main() -> None:
     if len(sys.argv) < 3 or sys.argv[1] not in STATUSES:
         sys.exit("usage: status.py reviewed|rejected|draft <exerciseId>...")
-    status, ids = sys.argv[1], set(sys.argv[2:])
-    data = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    known = {v["exerciseId"] for v in data["videos"]}
-    unknown = ids - known
-    if unknown:
-        sys.exit(f"no clip for: {', '.join(sorted(unknown))}")
-    for v in data["videos"]:
-        if v["exerciseId"] in ids:
-            v["status"] = status
-    MANIFEST.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{status}: {len(ids)}")
+    status, pending = sys.argv[1], set(sys.argv[2:])
+    for path, key in MANIFESTS:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        hits = [item for item in data[key] if item["exerciseId"] in pending]
+        for item in hits:
+            item["status"] = status
+            print(f"{status}: {item['exerciseId']} ({key})")
+        pending -= {item["exerciseId"] for item in hits}
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if pending:
+        sys.exit(f"no clip or link for: {', '.join(sorted(pending))}")
 
 
 if __name__ == "__main__":
