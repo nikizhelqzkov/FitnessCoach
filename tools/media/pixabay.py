@@ -24,6 +24,8 @@ import commons
 
 API = "https://pixabay.com/api/videos/"
 KEYCHAIN_SERVICE = "fitnesscoach-pixabay"
+KEY_SHAPE = re.compile(r"\d+-[0-9A-Za-z]{20,40}")
+STORE_KEY = f"security add-generic-password -U -s {KEYCHAIN_SERVICE} -a \"$USER\" -w"
 LICENSE = "Pixabay Content License"
 LICENSE_URL = "https://pixabay.com/service/license-summary/"
 OUT = commons.HERE / "out" / "pixabay"
@@ -49,8 +51,11 @@ def key() -> str:
         found = subprocess.run(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE, "-w"], capture_output=True, text=True)
         value = found.stdout.strip() if found.returncode == 0 else ""
     if not value:
-        sys.exit(f"No Pixabay key: security add-generic-password -s {KEYCHAIN_SERVICE} -a \"$USER\" -w   (see docs/MEDIA.md)")
-    return value
+        sys.exit(f"No Pixabay key. Store it: {STORE_KEY}   (see docs/MEDIA.md)")
+    match = KEY_SHAPE.search(value)
+    if not match:
+        sys.exit(f"The stored value is not a Pixabay key (12345678-abc…). Store it again: {STORE_KEY}")
+    return match.group(0)
 
 
 def words(text: str) -> set[str]:

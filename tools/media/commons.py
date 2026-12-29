@@ -129,10 +129,11 @@ def lookup(title: str) -> dict:
 
 
 def source_url(clip: dict, height: int) -> str:
-    fitting = [d for d in clip["derivatives"] if d["height"] <= height and d["src"].endswith((".webm", ".mp4"))]
-    if min(clip["width"], clip["height"]) <= height or not fitting:
+    playable = [d for d in clip["derivatives"] if d["src"].endswith((".webm", ".mp4"))]
+    fitting = [d for d in playable if d["height"] <= height]
+    if min(clip["width"], clip["height"]) <= height or not playable:
         return clip["original"]
-    return max(fitting, key=lambda d: d["height"])["src"]
+    return max(fitting, key=lambda d: d["height"])["src"] if fitting else min(playable, key=lambda d: d["height"])["src"]
 
 
 def download(clip: dict, height: int) -> Path:
