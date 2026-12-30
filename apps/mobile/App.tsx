@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { version } from './package.json';
 import { androidBackupCrypto, androidFileExchange, androidPdfExporter } from './src/documents';
 import { androidHealthStore } from './src/health';
+import { androidMusic } from './src/music';
 import { openEncryptedStorage } from './src/storage';
 import { androidPlatform } from './src/platform';
 import { androidSessionEngine } from './src/sessionEngine';
@@ -53,6 +54,7 @@ export default function App() {
       pdfExporter={androidPdfExporter}
       backupCrypto={androidBackupCrypto}
       fileExchange={androidFileExchange}
+      music={androidMusic}
     />
   );
 }

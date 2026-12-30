@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { ExerciseDemo } from '../../components/ExerciseDemo';
 import { ExerciseGuide } from '../../components/ExerciseGuide';
+import { MusicBar } from '../../components/MusicBar';
 import { Banner, Body, Button, Card, Row, Screen } from '../../components/ui';
 import { cuePhrase, exerciseGuide, formatClock } from '../../domain/session';
 import { timedTimeline, type EngineStatus, type SessionEngine } from '../../domain/sessionEngine';
@@ -222,6 +223,7 @@ export function TimedRunner({
         <Button variant="danger" label={t('session.stop')} onPress={confirmStop} />
         <Button variant="danger" label={t('session.alarming')} onPress={alarming} />
       </Row>
+      <MusicBar />
       {card && (
         <Card>
           <ExerciseGuide card={card} />

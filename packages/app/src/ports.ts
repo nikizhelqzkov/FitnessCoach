@@ -17,6 +17,15 @@ export interface FileExchange {
   open(mime: string): Promise<string | undefined>;
 }
 
+export type MusicKey = 'play_pause' | 'next' | 'previous';
+
+/** Controls whichever music app is playing (local files or streaming); nothing is bundled or streamed by us. */
+export interface MusicControl {
+  /** Opens the default music app; `false` when the device has none. */
+  openPlayer(): Promise<boolean>;
+  press(key: MusicKey): void;
+}
+
 /** WebCrypto layout: 16-byte salt, 12-byte IV, 128-bit tag appended to the ciphertext, standard base64. */
 export const BACKUP_CRYPTO = { iterations: 600_000, saltBytes: 16, ivBytes: 12, tagBits: 128 } as const;
 

@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { ExerciseDemo } from '../../components/ExerciseDemo';
 import { ExerciseGuide } from '../../components/ExerciseGuide';
+import { MusicBar } from '../../components/MusicBar';
 import { Chips, Stepper } from '../../components/forms';
 import { Banner, Body, Button, Card, Heading, Row, Screen } from '../../components/ui';
 import { exerciseGuide, formatClock } from '../../domain/session';
@@ -242,6 +243,7 @@ export function StrengthRunner({
           )}
           {card && <ExerciseGuide card={card} mistakes={startsExercise} />}
         </Card>
+        <MusicBar />
         <Button variant="danger" label={t('session.stop')} onPress={() => finish('stop')} />
         {notice ? <Body muted>{notice}</Body> : null}
       </Screen>
@@ -321,6 +323,7 @@ export function StrengthRunner({
           }}
         />
       </Row>
+      <MusicBar />
       {card && (
         <Card>
           <ExerciseGuide card={card} />

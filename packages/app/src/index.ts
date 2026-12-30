@@ -28,6 +28,8 @@ export {
   toBackupEnvelope,
   type BackupCrypto,
   type FileExchange,
+  type MusicControl,
+  type MusicKey,
   type PdfExporter,
   type SealedBackup,
 } from './ports';
