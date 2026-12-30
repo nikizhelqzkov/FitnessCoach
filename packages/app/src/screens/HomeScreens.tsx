@@ -1,9 +1,10 @@
 import { CATALOG_VERSION, EXERCISES, HAS_DRAFT_CONTENT, VIDEOS } from '@fc/content';
-import { RULES_VERSION } from '@fc/planner';
+import { daysBetween, isoWeekday, RULES_VERSION } from '@fc/planner';
 import React from 'react';
 import { Alert } from 'react-native';
 import { ChoiceList } from '../components/forms';
 import { Banner, Body, Button, Card, Heading, Screen, Title } from '../components/ui';
+import { useEnergy } from '../energy';
 import { useI18n } from '../i18n';
 import { useAppState, useDemoMedia, useVoiceGuide } from '../state';
 import { BackupSection } from './BackupSection';
@@ -40,13 +41,20 @@ export function ProgressScreen({
   onFood,
 }: Readonly<{ onOpen: (sessionId: string) => void; onMeasurement: (type: MeasurementType) => void; onFood: () => void }>) {
   const { t } = useI18n();
-  const { sessions, plan, profile } = useAppState();
+  const { sessions, plan, profile, today } = useAppState();
+  const energy = useEnergy();
   const finished = [...sessions]
     .filter((s) => s.state === 'completed' || s.state === 'stopped')
     .sort((a, b) => b.localDate.localeCompare(a.localDate));
   const planned = plan?.days.filter((d) => d.kind === 'training').length ?? 0;
   const completed = finished.filter((s) => s.state === 'completed').length;
   const tracked = MEASUREMENT_TYPES.filter((type) => profile?.tracking[type]);
+  const thisWeek = finished.filter((s) => daysBetween(s.localDate, today()) < isoWeekday(today()));
+  const week = {
+    sessions: thisWeek.length,
+    minutes: Math.round(thisWeek.reduce((sum, s) => sum + s.activeMs, 0) / 60_000),
+    kcal: energy ? thisWeek.reduce((sum, s) => sum + energy.session(s), 0) : 0,
+  };
   return (
     <Screen>
       <Title>{t('tabs.progress')}</Title>
@@ -61,6 +69,7 @@ export function ProgressScreen({
         <>
           <Card>
             <Heading>{t('screens.progress.summary', { done: completed, planned })}</Heading>
+            <Body>{t(energy ? 'energy.week' : 'energy.weekNoWeight', week)}</Body>
           </Card>
           {finished.map((s) => {
             const templateLabel = s.template ? t(`templates.${s.template}`) : '';
@@ -73,6 +82,7 @@ export function ProgressScreen({
                     effort: s.feedback?.effort ?? '–',
                   })}
                 </Body>
+                {energy && <Body muted>{t('energy.session', { kcal: energy.session(s) })}</Body>}
                 {s.state === 'stopped' && <Body muted>{t('screens.progress.stopped')}</Body>}
                 <Button variant="secondary" label={t('screens.progress.open')} onPress={() => onOpen(s.sessionId)} />
               </Card>

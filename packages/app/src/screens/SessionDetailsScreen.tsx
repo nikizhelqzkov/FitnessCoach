@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { Stepper } from '../components/forms';
 import { Banner, Body, Button, Card, Heading, Row, Screen, Title } from '../components/ui';
 import { decideAfterSession, type Proposal } from '../domain/adaptation';
+import { useEnergy } from '../energy';
 import { useI18n } from '../i18n';
 import { useAppState } from '../state';
 import { ProposalCard } from './session/ProposalCard';
@@ -74,6 +75,7 @@ export function SessionDetailsScreen({ sessionId, onClose }: Readonly<{ sessionI
   const { sessions, plan, profile, today, clock, saveSession, applyProposal } = useAppState();
   const [proposal, setProposal] = useState<{ value: Proposal; applied: boolean }>();
   const [saved, setSaved] = useState(false);
+  const energy = useEnergy();
   const record = sessions.find((s) => s.sessionId === sessionId);
   if (!record) {
     return (
@@ -99,6 +101,14 @@ export function SessionDetailsScreen({ sessionId, onClose }: Readonly<{ sessionI
     <Screen underHeader>
       <Title>{`${record.localDate} · ${record.template ? t(`templates.${record.template}`) : ''}`}</Title>
       <Body>{t('screens.progress.line', { minutes: Math.round(record.activeMs / 60000), effort: record.feedback?.effort ?? '–' })}</Body>
+      {energy ? (
+        <>
+          <Heading>{t('energy.session', { kcal: energy.session(record) })}</Heading>
+          <Body muted>{t('energy.note', { kg: String(energy.kg).replace('.', ',') })}</Body>
+        </>
+      ) : (
+        <Body muted>{t('energy.needsWeight')}</Body>
+      )}
       {record.state === 'stopped' && <Body muted>{t('screens.progress.stopped')}</Body>}
       {sets.length > 0 && <Heading>{t('screens.progress.report', { reps: report.reps, volume: String(report.volumeKg).replace('.', ',') })}</Heading>}
       {work.length > 0 && (

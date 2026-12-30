@@ -8,6 +8,7 @@ import { ExerciseFigure } from '../components/ExerciseFigure';
 import { ChoiceList, Chips, Toggle } from '../components/forms';
 import { Banner, Body, Button, Card, Heading, Row, Screen, Title } from '../components/ui';
 import { useDocumentPorts } from '../documentPorts';
+import { useEnergy } from '../energy';
 import { useI18n } from '../i18n';
 import { useAppState } from '../state';
 import { colors, spacing, type } from '../theme';
@@ -28,11 +29,14 @@ function mainExercises(w: Workout): ExerciseCard[] {
 
 export function WorkoutSummary({ day, onOpenExercise }: Readonly<{ day: PlanDay; onOpenExercise?: (id: string) => void }>) {
   const { t, locale } = useI18n();
+  const energy = useEnergy();
   const w = day.workout;
   if (!w) return null;
+  const kcal = energy?.planned(w);
   return (
     <Card>
       <Heading>{dayLine(day, t)}</Heading>
+      {kcal && <Body muted>{t('energy.planned', kcal)}</Body>}
       {w.intervals && (
         <Body muted>{t('pdf.rounds', { rounds: w.intervals.rounds, work: w.intervals.workSec, rest: w.intervals.restSec })}</Body>
       )}

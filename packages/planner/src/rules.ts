@@ -1,7 +1,35 @@
 import type { Equipment, ExerciseCategory, Goal, TemplateCode, TrainedPattern, WeightExperience, WorkSeconds } from '@fc/contracts';
 
 /** Bump whenever a rule below changes; stored in every plan and adaptation decision. */
-export const RULES_VERSION = 'rules-2026.12.28.1';
+export const RULES_VERSION = 'rules-2026.12.30.1';
+
+/**
+ * Energy estimate (Compendium of Physical Activities, adult values): kcal/min = MET × 3.5 × kg / 200.
+ * An estimate for motivation, ±20–30 %; never a medical or dietary number.
+ */
+export const MET_BY_CATEGORY: Readonly<Record<ExerciseCategory, number>> = {
+  bodyweight: 3.8, // calisthenics, moderate effort
+  bar_bands: 3.5, // resistance training, moderate
+  free_weights: 3.5,
+  machines: 3.5,
+  cardio: 4.3, // brisk walking
+  warmup: 2.5,
+  cooldown: 2.3, // mild stretching
+};
+export const MET_BY_EXERCISE: Readonly<Record<string, number>> = {
+  'c.stationary_bike': 5.0,
+  'c.elliptical': 5.0,
+  'c.treadmill_walk': 3.5,
+  'c.brisk_walk': 4.3,
+};
+export const MET_REST = 1.3; // standing quietly
+export const MET_SET_REST = 1.5; // between strength sets
+export const MET_WITHOUT_EXERCISE = { warmup: 2.5, cooldown: 2.3, mobility: 2.3, work: 3.8, steady: 4.3 } as const;
+export const SEC_PER_REP = 4;
+export const MIN_SET_SEC = 20;
+/** Session effort (RPE 1–10) scales the estimate: an easy day burns less than a hard one. */
+export const EFFORT_SCALE = { easyMax: 3, easy: 0.85, hardMin: 8, hard: 1.15 } as const;
+export const PLANNED_RANGE = { low: 0.8, high: 1.2 } as const;
 
 export const WORK_STEPS: readonly WorkSeconds[] = [20, 25, 30];
 export const INTERVAL_SLOT_MS = 60_000;
