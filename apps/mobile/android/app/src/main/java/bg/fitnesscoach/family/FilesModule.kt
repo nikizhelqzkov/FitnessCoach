@@ -4,8 +4,11 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import bg.fitnesscoach.family.specs.NativeFilesSpec
 import com.facebook.react.bridge.ActivityEventListener
+import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.UiThreadUtil
@@ -16,17 +19,20 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /** Storage Access Framework: the user picks the place or the file, so no storage permission is needed. */
-class FilesModule(context: ReactApplicationContext) : NativeFilesSpec(context), ActivityEventListener {
+class FilesModule(context: ReactApplicationContext) : NativeFilesSpec(context), ActivityEventListener, LifecycleEventListener {
   private class PendingSave(val content: String, val promise: Promise)
   private class FileTooLargeException : IOException("File is larger than $MAX_BYTES bytes")
 
-  // Touched only on the UI thread (launch and onActivityResult).
+  // Touched only on the UI thread (launch, lifecycle callbacks and onActivityResult).
   private var pendingSave: PendingSave? = null
   private var pendingOpen: Promise? = null
+  private var leftForPicker = false
+  private val main = Handler(Looper.getMainLooper())
   private val io: ExecutorService = Executors.newSingleThreadExecutor()
 
   init {
     context.addActivityEventListener(this)
+    context.addLifecycleEventListener(this)
   }
 
   override fun getName(): String = NAME
@@ -51,21 +57,43 @@ class FilesModule(context: ReactApplicationContext) : NativeFilesSpec(context), 
   private fun launch(intent: Intent, requestCode: Int, promise: Promise, remember: () -> Unit) {
     UiThreadUtil.runOnUiThread {
       val activity = reactApplicationContext.currentActivity
-      when {
-        activity == null -> promise.reject(E_NO_ACTIVITY, "No foreground activity")
-        pendingSave != null || pendingOpen != null -> promise.reject(E_BUSY, "Another file dialog is open")
-        else ->
-          try {
-            remember()
-            activity.startActivityForResult(intent, requestCode)
-          } catch (e: ActivityNotFoundException) {
-            pendingSave = null
-            pendingOpen = null
-            promise.reject(E_NO_PICKER, "No document picker on this device", e)
-          }
+      if (activity == null) {
+        promise.reject(E_NO_ACTIVITY, "No foreground activity")
+        return@runOnUiThread
+      }
+      // A new request means the previous dialog is gone; its result was lost (e.g. the activity was recreated).
+      cancelPending()
+      try {
+        remember()
+        leftForPicker = false
+        activity.startActivityForResult(intent, requestCode)
+      } catch (e: ActivityNotFoundException) {
+        pendingSave = null
+        pendingOpen = null
+        promise.reject(E_NO_PICKER, "No document picker on this device", e)
       }
     }
   }
+
+  private fun cancelPending() {
+    pendingSave?.promise?.resolve(false)
+    pendingOpen?.resolve(null)
+    pendingSave = null
+    pendingOpen = null
+  }
+
+  override fun onHostPause() {
+    if (pendingSave != null || pendingOpen != null) leftForPicker = true
+  }
+
+  // The result arrives before onResume; still pending a moment after coming back means it will never come.
+  override fun onHostResume() {
+    if (!leftForPicker) return
+    leftForPicker = false
+    main.postDelayed({ cancelPending() }, LOST_RESULT_GRACE_MS)
+  }
+
+  override fun onHostDestroy() = Unit
 
   override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
     val uri = data?.data.takeIf { resultCode == Activity.RESULT_OK }
@@ -125,6 +153,8 @@ class FilesModule(context: ReactApplicationContext) : NativeFilesSpec(context), 
 
   override fun invalidate() {
     reactApplicationContext.removeActivityEventListener(this)
+    reactApplicationContext.removeLifecycleEventListener(this)
+    main.removeCallbacksAndMessages(null)
     io.shutdown()
     super.invalidate()
   }
@@ -133,11 +163,11 @@ class FilesModule(context: ReactApplicationContext) : NativeFilesSpec(context), 
     const val NAME = "FcFiles"
     private const val REQUEST_SAVE = 0xFC01
     private const val REQUEST_OPEN = 0xFC02
+    private const val LOST_RESULT_GRACE_MS = 1_500L
     private const val MAX_BYTES = 20L * 1024 * 1024
     private const val BUFFER_BYTES = 64 * 1024
     private const val OCTET_STREAM = "application/octet-stream"
     private const val E_NO_ACTIVITY = "E_NO_ACTIVITY"
-    private const val E_BUSY = "E_BUSY"
     private const val E_NO_PICKER = "E_NO_PICKER"
     private const val E_WRITE = "E_FILE_WRITE"
     private const val E_READ = "E_FILE_READ"

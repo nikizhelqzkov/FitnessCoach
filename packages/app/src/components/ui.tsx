@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, touch, type } from '../theme';
 
 /** `underHeader`: the native stack header already covers the top inset. */
@@ -13,9 +13,15 @@ export function Screen({
   scroll?: boolean;
   underHeader?: boolean;
 }>) {
+  // The last button must clear the gesture bar and stay reachable with a thumb.
+  const bottom = { paddingBottom: useSafeAreaInsets().bottom + spacing.xl * 2 };
   return (
     <SafeAreaView style={styles.screen} edges={underHeader ? ['left', 'right'] : ['top', 'left', 'right']}>
-      {scroll ? <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView> : <View style={styles.content}>{children}</View>}
+      {scroll ? (
+        <ScrollView contentContainerStyle={[styles.content, bottom]}>{children}</ScrollView>
+      ) : (
+        <View style={[styles.content, bottom]}>{children}</View>
+      )}
     </SafeAreaView>
   );
 }

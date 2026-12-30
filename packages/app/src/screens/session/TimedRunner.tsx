@@ -161,7 +161,7 @@ export function TimedRunner({
       {rt.state === 'paused' && initial && rt.seq === initial.runtime.seq && <Body muted>{t('session.resumePaused')}</Body>}
       {card && (
         <View style={styles.figure}>
-          <ExerciseDemo card={card} size={200} animated={running && isWork} />
+          <ExerciseDemo card={card} size={200} animated={running && step?.kind !== 'rest'} />
           <Text style={styles.name}>{localize(card.name, locale)}</Text>
           <Body muted>{localize(card.cues[0], locale)}</Body>
         </View>

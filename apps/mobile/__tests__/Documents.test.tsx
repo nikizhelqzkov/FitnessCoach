@@ -188,6 +188,29 @@ test('Profile: encrypted backup with passphrase rules, then restore on another d
   await ReactTestRenderer.act(async () => device.unmount());
 });
 
+test('a save dialog that never answers can be cancelled; the archive buttons come back and a late answer is ignored', async () => {
+  let answer: (saved: boolean) => void = () => undefined;
+  const files: FileExchange = {
+    save: () => new Promise<boolean>((resolve) => (answer = resolve)),
+    open: async () => undefined,
+  };
+  const tree = await render(<AppRoot appVersion="1.2.3" repository={await seeded()} clock={clock} backupCrypto={fakeCrypto()} fileExchange={files} />);
+  await press(tree.root, 'Профил');
+  await press(tree.root, 'Създай криптиран архив');
+  await type(tree.root, 'Парола за архива', PASSPHRASE);
+  await type(tree.root, 'Повтори паролата', PASSPHRASE);
+  await press(tree.root, 'Шифровай и запази');
+  expect(texts(tree.root)).not.toContain('Създай криптиран архив');
+
+  await press(tree.root, 'Отказ');
+  expect(texts(tree.root)).toEqual(expect.arrayContaining(['Създай криптиран архив', 'Възстанови от архив']));
+  await ReactTestRenderer.act(async () => answer(true));
+  await settle();
+  expect(texts(tree.root)).not.toContain('Архивът е запазен.');
+  expect(texts(tree.root)).toContain('Създай криптиран архив');
+  await ReactTestRenderer.act(async () => tree.unmount());
+});
+
 test('a fresh device restores from the welcome screen and lands on the plan', async () => {
   const crypto = fakeCrypto();
   const { files, saved } = fakeFiles();

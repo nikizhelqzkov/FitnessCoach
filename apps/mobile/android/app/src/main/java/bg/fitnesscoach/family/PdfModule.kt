@@ -1,6 +1,8 @@
 package bg.fitnesscoach.family
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.webkit.WebResourceRequest
@@ -12,8 +14,11 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.UiThreadUtil
 
 class PdfModule(context: ReactApplicationContext) : NativePdfSpec(context) {
-  // PrintManager needs the WebView alive until the print adapter has been created.
-  private var pending: WebView? = null
+  private class Pending(val webView: WebView, val promise: Promise)
+
+  // PrintManager needs the WebView alive until the print adapter has been created. UI thread only.
+  private var pending: Pending? = null
+  private val main = Handler(Looper.getMainLooper())
 
   override fun getName(): String = NAME
 
@@ -24,10 +29,8 @@ class PdfModule(context: ReactApplicationContext) : NativePdfSpec(context) {
       return
     }
     UiThreadUtil.runOnUiThread {
-      if (pending != null) {
-        promise.reject(E_BUSY, "Another document is being prepared")
-        return@runOnUiThread
-      }
+      // An older document that never finished loading must not block this one.
+      fail(pending, "Replaced by a newer document")
       try {
         val webView = WebView(activity)
         webView.settings.apply {
@@ -36,11 +39,12 @@ class PdfModule(context: ReactApplicationContext) : NativePdfSpec(context) {
           allowContentAccess = false
           blockNetworkLoads = true
         }
+        val job = Pending(webView, promise)
         webView.webViewClient = object : WebViewClient() {
           override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
 
           override fun onPageFinished(view: WebView, url: String?) {
-            if (pending !== view) return
+            if (pending !== job) return
             pending = null
             try {
               val printManager = activity.getSystemService(Context.PRINT_SERVICE) as PrintManager
@@ -52,7 +56,8 @@ class PdfModule(context: ReactApplicationContext) : NativePdfSpec(context) {
             }
           }
         }
-        pending = webView
+        pending = job
+        main.postDelayed({ if (pending === job) fail(job, "The document did not load in time") }, LOAD_TIMEOUT_MS)
         webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
       } catch (e: RuntimeException) {
         pending = null
@@ -61,10 +66,17 @@ class PdfModule(context: ReactApplicationContext) : NativePdfSpec(context) {
     }
   }
 
+  private fun fail(job: Pending?, reason: String) {
+    if (job == null) return
+    if (pending === job) pending = null
+    job.webView.destroy()
+    job.promise.reject(E_PRINT, reason)
+  }
+
   companion object {
     const val NAME = "FcPdf"
+    private const val LOAD_TIMEOUT_MS = 15_000L
     private const val E_NO_ACTIVITY = "E_NO_ACTIVITY"
-    private const val E_BUSY = "E_BUSY"
     private const val E_PRINT = "E_PRINT"
   }
 }

@@ -1,6 +1,6 @@
 import type { BackupEnvelope, BackupPayload } from '@fc/contracts';
 import { localDateOf } from '@fc/planner';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Alert } from 'react-native';
 import { SecretField } from '../components/forms';
 import { Banner, Body, Button, Card, Heading } from '../components/ui';
@@ -57,23 +57,29 @@ function BackupCard({
   const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>();
+  // Bumped by every close, so a file dialog that answers after "Cancel" cannot reopen or overwrite anything.
+  const attempt = useRef(0);
 
   const close = (next?: Notice) => {
+    attempt.current += 1;
     setMode({ kind: 'idle' });
     setPassphrase('');
     setRepeat('');
+    setBusy(false);
     setNotice(next);
   };
 
-  const run = async (work: () => Promise<void>, failure: (error: unknown) => string) => {
+  const run = async (work: (isCurrent: () => boolean) => Promise<void>, failure: (error: unknown) => string) => {
+    const mine = attempt.current;
+    const isCurrent = () => attempt.current === mine;
     setBusy(true);
     setNotice(undefined);
     try {
-      await work();
+      await work(isCurrent);
     } catch (error) {
-      setNotice({ key: failure(error), error: true });
+      if (isCurrent()) setNotice({ key: failure(error), error: true });
     } finally {
-      setBusy(false);
+      if (isCurrent()) setBusy(false);
     }
   };
 
@@ -88,12 +94,12 @@ function BackupCard({
       setNotice({ key: `backup.${issue}`, error: true });
       return;
     }
-    void run(async () => {
+    void run(async (isCurrent) => {
       const payload = await backupPayload(appVersion);
       if (!payload) throw new Error('no profile');
       const content = await encryptBackup(crypto, payload, passphrase);
       const saved = await files.save(backupFileName(today()), BACKUP_MIME, content);
-      close({ key: saved ? 'backup.saved' : 'backup.saveCancelled', error: !saved });
+      if (isCurrent()) close({ key: saved ? 'backup.saved' : 'backup.saveCancelled', error: !saved });
     }, () => 'backup.saveFailed');
   };
 
@@ -156,7 +162,7 @@ function BackupCard({
           <Body muted>{t('backup.strength', { value: t(`backup.strengths.${passphraseStrength(passphrase)}`) })}</Body>
           <SecretField label={t('backup.repeat')} value={repeat} onChangeText={setRepeat} />
           <Button label={t('backup.save')} disabled={busy} onPress={create} />
-          <Button variant="secondary" label={t('common.cancel')} disabled={busy} onPress={() => close()} />
+          <Button variant="secondary" label={t('common.cancel')} onPress={() => close()} />
         </>
       )}
       {mode.kind === 'unlock' && (
