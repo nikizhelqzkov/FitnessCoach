@@ -38,8 +38,7 @@ function fakePlatform() {
   return { platform, calls, advance: (ms: number) => (mono += ms) };
 }
 
-test('an interval session can be started, stopped and saved with feedback', async () => {
-  jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
+async function startToday() {
   const repository = new Repository(new MemoryStorage());
   const profile = makeProfile();
   const res = generatePlan({
@@ -54,7 +53,6 @@ test('an interval session can be started, stopped and saved with feedback', asyn
   await repository.save('profiles', profile);
   await repository.save('plans', res.plan);
   const { platform, calls, advance } = fakePlatform();
-
   let tree!: ReactTestRenderer.ReactTestRenderer;
   await ReactTestRenderer.act(async () => {
     tree = ReactTestRenderer.create(<AppRoot appVersion="test" repository={repository} clock={clock} platform={platform} />);
@@ -63,6 +61,24 @@ test('an interval session can be started, stopped and saved with feedback', asyn
   await press(root, (s) => s === 'Започни тренировката');
   await press(root, (s) => s === 'Нормално');
   await press(root, (s) => s === 'Започни');
+  return { root, tree, repository, calls, advance };
+}
+
+test('the voice reads the warm-up description, and "Back" restarts the step and announces it again', async () => {
+  const { root, tree, calls, advance } = await startToday();
+  expect(calls.spoken[0]).toMatch(/^Загрявка: .+\. .{30,}/);
+  expect(texts(root)).toEqual(expect.arrayContaining(['Как се прави', '🔊 Прочети на глас']));
+  advance(10_000);
+  const before = calls.spoken.length;
+  await press(root, (s) => s === '◀ Назад');
+  expect(calls.spoken).toHaveLength(before + 1);
+  expect(calls.spoken.at(-1)).toBe(calls.spoken[0]);
+  await ReactTestRenderer.act(async () => tree.unmount());
+});
+
+test('an interval session can be started, stopped and saved with feedback', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
+  const { root, tree, repository, calls, advance } = await startToday();
   expect(calls.awake).toEqual([true]);
   expect(calls.spoken.length).toBeGreaterThan(0);
 

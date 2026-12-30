@@ -10,6 +10,7 @@ import {
   type Profile,
   type SessionCheckpoint,
   type SessionRecord,
+  type VoiceGuide,
   type Tracking,
   type WorkoutTemplate,
 } from '@fc/contracts';
@@ -437,4 +438,14 @@ export function useAppState(): AppStateValue {
 /** Works outside the provider too (e.g. the catalog before onboarding). */
 export function useDemoMedia(): DemoMedia {
   return useContext(AppStateContext)?.profile?.preferences.demoMedia ?? DEFAULT_PREFERENCES.demoMedia;
+}
+
+export function useVoiceGuide(): VoiceGuide {
+  return useContext(AppStateContext)?.profile?.preferences.voiceGuide ?? DEFAULT_PREFERENCES.voiceGuide;
+}
+
+/** Reads text aloud with the session voice; undefined outside the provider. */
+export function useSpeak(): ((text: string) => void) | undefined {
+  const platform = useContext(AppStateContext)?.platform;
+  return platform ? (text) => platform.speak(text) : undefined;
 }

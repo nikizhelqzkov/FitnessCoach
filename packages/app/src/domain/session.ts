@@ -1,4 +1,4 @@
-import type { CommandTone, PlanStep, TimedStep, Workout } from '@fc/contracts';
+import { localize, type CommandTone, type ExerciseCard, type Locale, type PlanStep, type TimedStep, type Workout } from '@fc/contracts';
 
 /** Platform port for an active session: monotonic clock and cues. Android uses a TurboModule, web uses browser APIs. */
 export interface SessionPlatform {
@@ -30,25 +30,43 @@ export function isTimedWorkout(workout: Workout): boolean {
   return workout.steps.every((s) => s.type === 'timed');
 }
 
-/** What the voice says when a step starts; captions show the same text. */
+/** What the voice reads about an exercise: its description and both technique cues, as full sentences. */
+export function exerciseGuide(card: ExerciseCard, locale: Locale): string {
+  return [card.description, ...card.cues]
+    .map((text) => localize(text, locale).trim())
+    .map((s) => (/[.!?…]$/.test(s) ? s : `${s}.`))
+    .join(' ');
+}
+
+const joined = (...parts: string[]) => parts.filter(Boolean).join(' ');
+
+/**
+ * What the voice says when a step starts; captions show the same text. With `describe`, the description of an
+ * exercise is read once: during the rest before it, otherwise when it starts.
+ */
 export function cuePhrase(
   step: PlanStep | undefined,
   tone: CommandTone,
   t: T,
   nameOf: (exerciseId: string) => string,
+  describe?: (exerciseId: string) => string,
+  previous?: PlanStep,
 ): string {
   if (!step) return t(`cues.${tone}.finished`);
   if (step.type === 'set') return nameOf(step.exerciseId);
   const name = step.exerciseId ? nameOf(step.exerciseId) : '';
+  const about = (id: string | undefined) => (id && describe ? describe(id) : '');
   switch (step.kind) {
-    case 'work':
-      return t(`cues.${tone}.work`, { name });
+    case 'work': {
+      const toldInRest = previous?.type === 'timed' && previous.kind === 'rest' && previous.nextExerciseId === step.exerciseId;
+      return joined(t(`cues.${tone}.work`, { name }), toldInRest ? '' : about(step.exerciseId));
+    }
     case 'rest':
       return step.nextExerciseId
-        ? t(`cues.${tone}.rest`, { next: nameOf(step.nextExerciseId) })
+        ? joined(t(`cues.${tone}.rest`, { next: nameOf(step.nextExerciseId) }), about(step.nextExerciseId))
         : t(`cues.${tone}.restLast`);
     default:
-      return t(`cues.${tone}.block`, { kind: t(`stepKinds.${step.kind}`), name });
+      return joined(t(`cues.${tone}.block`, { kind: t(`stepKinds.${step.kind}`), name }), about(step.exerciseId));
   }
 }
 

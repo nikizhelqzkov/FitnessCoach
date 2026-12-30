@@ -79,15 +79,20 @@ export const LoadSteps = z.record(z.string(), z.array(z.number().positive().max(
 export const DemoMedia = z.enum(['video', 'illustration']);
 export type DemoMedia = z.infer<typeof DemoMedia>;
 
+/** `full`: the voice also reads the description and the technique cues; `names`: only names and commands. */
+export const VoiceGuide = z.enum(['full', 'names']);
+export type VoiceGuide = z.infer<typeof VoiceGuide>;
+
 export const Preferences = z.object({
   demoMedia: DemoMedia,
+  voiceGuide: VoiceGuide,
 });
 export type Preferences = z.infer<typeof Preferences>;
 
-export const DEFAULT_PREFERENCES: Preferences = { demoMedia: 'video' };
+export const DEFAULT_PREFERENCES: Preferences = { demoMedia: 'video', voiceGuide: 'full' };
 
 export const Profile = z.object({
-  schemaVersion: z.literal(2),
+  schemaVersion: z.literal(3),
   id: Uuid,
   createdAtUtc: IsoUtc,
   updatedAtUtc: IsoUtc,

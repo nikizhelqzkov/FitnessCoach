@@ -16,7 +16,8 @@ export const TimedRuntimeSnapshot = z.object({
   pausedAccumMs: z.number().min(0),
   pauseStartedAt: MonoOrNull,
   endedAt: MonoOrNull,
-  skippedMs: z.number().min(0),
+  /** Negative after "back" rewound further than earlier skips moved forward. */
+  skippedMs: z.number(),
   skippedSteps: z.array(z.number().int().min(0)).readonly(),
   seq: z.number().int().min(0),
   recentCommandIds: CommandIds,
@@ -60,7 +61,7 @@ export const ACTIVE_CHECKPOINT_ID = 'active' as const;
  * Transient: never part of a backup. `updatedAtUtc` and `savedMono` are the same instant on two clocks.
  */
 export const SessionCheckpoint = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   id: z.literal(ACTIVE_CHECKPOINT_ID),
   profileId: Uuid,
   sessionId: Uuid,

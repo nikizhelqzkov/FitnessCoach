@@ -41,7 +41,7 @@ test('strength session: steppers, RIR/technique chips, +30 s rest, an added set,
   await press(root, 'Добра');
   device.advance(40_000);
   await press(root, 'Завърши серия');
-  expect(texts(root)).toEqual(expect.arrayContaining(['Почивка', '1:00', 'Следва: Напад с дъмбели']));
+  expect(texts(root)).toEqual(expect.arrayContaining(['Почивка', '1:00', 'Следва', 'Напад с дъмбели', 'Серия 1 от 3 · цел 8–12 на страна', 'Как се прави']));
   await press(root, '+30 сек');
   expect(texts(root)).toContain('1:30');
   expect(texts(root)).not.toContain('1:00');
@@ -112,7 +112,27 @@ test('strength session: steppers, RIR/technique chips, +30 s rest, an added set,
   expect(sets.slice(3).every((s) => s.completion === 'skipped' && s.actualReps === undefined)).toBe(true);
   expect(record.steps.filter((s) => s.type === 'timed').every((s) => s.completion === 'completed')).toBe(true);
   expect(await repository.get('checkpoints', 'active')).toBeUndefined();
-  expect(device.spoken).toContain('Напад с дъмбели');
+  // The first set reads the whole description; the rest before a set of the same exercise only names it.
+  expect(device.spoken.find((s) => s.startsWith('Напад с дъмбели.'))).toMatch(/^Напад с дъмбели\. Серия 1 от 1\. .{40,}/);
+  expect(device.spoken).toContain('Почивка. Следва Напад с дъмбели, серия 1 от 3.');
+  await unmount(tree);
+});
+
+test('skipping the rest of an exercise marks its sets skipped and introduces the next exercise in the rest', async () => {
+  const alerts = captureAlerts();
+  const { repository } = await seed(gymProfile());
+  const device = fakeDevice('2027-01-04T08:00:00Z');
+  const tree = await renderApp(repository, device);
+  const root = tree.root;
+  await beginTodaysStrength(root);
+
+  await press(root, 'Пропусни упражнението');
+  expect(alerts.at(-1)?.message).toBe('Оставащите 4 серии на „Напад с дъмбели“ ще бъдат отбелязани като пропуснати.');
+  await choose(alerts.at(-1), 'Пропусни упражнението');
+  expect(texts(root)).toEqual(expect.arrayContaining(['Следва', 'Избутване от пейка с дъмбели', 'Готов/а си за следващата серия']));
+  expect(device.spoken.at(-1)).toMatch(/^Почивка\. Следва Избутване от пейка с дъмбели, серия 1 от 1\. .{40,}/);
+  await press(root, 'Следваща серия');
+  expect(texts(root)).toContain('Избутване от пейка с дъмбели');
   await unmount(tree);
 });
 

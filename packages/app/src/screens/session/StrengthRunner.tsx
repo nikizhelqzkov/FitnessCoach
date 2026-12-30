@@ -2,16 +2,17 @@ import { localize, type CommandTone, type SessionRecord, type SetStep, type Tech
 import { getExercise } from '@fc/content';
 import { createStrengthRuntime, reduceStrength, restStatus, type StrengthCommand, type StrengthRuntime } from '@fc/planner';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { ExerciseDemo } from '../../components/ExerciseDemo';
+import { ExerciseGuide } from '../../components/ExerciseGuide';
 import { Chips, Stepper } from '../../components/forms';
 import { Banner, Body, Button, Card, Heading, Row, Screen } from '../../components/ui';
-import { formatClock } from '../../domain/session';
+import { exerciseGuide, formatClock } from '../../domain/session';
 import { restTimeline, type SessionEngine } from '../../domain/sessionEngine';
 import { useTicker } from '../../hooks';
 import { useI18n } from '../../i18n';
-import { useAppState } from '../../state';
-import { colors, type } from '../../theme';
+import { useAppState, useVoiceGuide } from '../../state';
+import { colors, spacing, type } from '../../theme';
 
 export interface StrengthOutcome {
   runtime: StrengthRuntime;
@@ -55,6 +56,19 @@ function withExtraSet(sets: readonly SetStep[], order: readonly string[], index:
   return { extra, afterSetId: tail.id, sets: [...sets.map((s) => (block.has(s.id) ? { ...s, setCount: total } : s)), extra] };
 }
 
+/** The current set and the following sets of the same exercise. */
+function restOfExercise(sets: readonly SetStep[], order: readonly string[], index: number): string[] {
+  const byId = new Map(sets.map((s) => [s.id, s]));
+  const exerciseId = byId.get(order[index] ?? '')?.exerciseId;
+  const ids: string[] = [];
+  for (let i = index; i < order.length; i++) {
+    const s = byId.get(order[i] ?? '');
+    if (!s || s.exerciseId !== exerciseId) break;
+    ids.push(s.id);
+  }
+  return ids;
+}
+
 export function StrengthRunner({
   sets: initialSets,
   tone,
@@ -88,9 +102,13 @@ export function StrengthRunner({
   const [rir, setRir] = useState<number | undefined>();
   const [technique, setTechnique] = useState<Technique | undefined>();
   const restAnnounced = useRef(false);
+  const restIntroduced = useRef<number | null>(null);
   const ended = useRef(false);
   const checkpoint = useRef(onCheckpoint);
   checkpoint.current = onCheckpoint;
+  const voiceGuide = useVoiceGuide();
+  const previousId = rt.setIds[rt.index - 1];
+  const startsExercise = !previousId || byId.get(previousId)?.exerciseId !== current?.exerciseId;
   useTicker(500, rt.phase === 'rest');
 
   const at = () => platform.monotonicNow();
@@ -118,26 +136,41 @@ export function StrengthRunner({
     setTechnique(undefined);
     restAnnounced.current = false;
     const card = getExercise(current.exerciseId);
-    if (card) platform.speak(localize(card.name, locale));
+    if (!card) return;
+    const intro = t('session.setStart', { name: localize(card.name, locale), current: current.setIndex, total: current.setCount });
+    // Later exercises were described during the rest before them.
+    platform.speak(rt.index === 0 && voiceGuide === 'full' ? `${intro} ${exerciseGuide(card, locale)}` : intro);
   }, [currentId, rt.phase]);
 
+  useEffect(() => {
+    if (rt.phase !== 'rest' || rt.state !== 'running' || !current || rt.restStartedAt === null) return;
+    if (restIntroduced.current === rt.restStartedAt) return;
+    restIntroduced.current = rt.restStartedAt;
+    const card = getExercise(current.exerciseId);
+    if (!card) return;
+    const upNext = t('session.restUpNext', { name: localize(card.name, locale), current: current.setIndex, total: current.setCount });
+    platform.speak(startsExercise && voiceGuide === 'full' ? `${upNext} ${exerciseGuide(card, locale)}` : upNext);
+  });
+
   const rest = restStatus(rt, at());
+  // A skip rests 0 s: there is nothing to wait for, so no "rest over" signal cuts the up-next description.
+  const restMs = rt.restTargetMs + rt.restExtraMs;
   const currentName = current ? nameOf(current.exerciseId) : '';
   const setCaption = current ? `${currentName} · ${t('session.setOf', { current: current.setIndex, total: current.setCount })}` : '';
   // Runs before the readiness check below, so even an immediately finished rest is left to the engine.
   useEffect(() => {
     if (!engine || rt.state === 'ready') return;
     if (rt.state !== 'running') engine.setIdle(t('session.paused'), true);
-    else if (rt.phase === 'rest' && rt.restStartedAt !== null && !restAnnounced.current) {
+    else if (rt.phase === 'rest' && rt.restStartedAt !== null && !restAnnounced.current && restMs > 0) {
       const title = currentName ? `${t('session.restTimer')} · ${currentName}` : t('session.restTimer');
-      engine.setTimeline(restTimeline(rt.restTargetMs + rt.restExtraMs, title, tone, t), { running: true, activeMs: 0, at: rt.restStartedAt });
+      engine.setTimeline(restTimeline(restMs, title, tone, t), { running: true, activeMs: 0, at: rt.restStartedAt });
     } else engine.setIdle(rt.phase === 'rest' ? t('session.restReady') : setCaption, false);
-  }, [engine, rt, currentName, setCaption, tone, t]);
+  }, [engine, rt, currentName, setCaption, tone, t, restMs]);
 
   useEffect(() => {
     if (rt.phase === 'rest' && rest.ready && !restAnnounced.current) {
       restAnnounced.current = true;
-      if (engine) return;
+      if (engine || restMs === 0) return;
       platform.beep('start');
       platform.vibrate(300);
       platform.speak(t(`cues.${tone}.restOver`));
@@ -184,6 +217,8 @@ export function StrengthRunner({
   const card = getExercise(current.exerciseId);
   const name = card ? localize(card.name, locale) : current.exerciseId;
   const loadable = current.loadBasis !== 'bodyweight' && current.loadBasis !== 'band';
+  const setLine = `${t('session.setOf', { current: current.setIndex, total: current.setCount })} · ${t('session.target', { min: current.targetRepMin, max: current.targetRepMax })}${current.perSide ? ` ${t('session.perSide')}` : ''}${current.setType === 'warmup' ? ` · ${t('stepKinds.warmup')}` : ''}`;
+  const suggested = current.suggestedLoadKg ?? prev?.load;
 
   if (rt.phase === 'rest') {
     return (
@@ -191,11 +226,22 @@ export function StrengthRunner({
         <Text style={styles.kind}>{t('session.restTimer')}</Text>
         <Text style={styles.timer}>{formatClock(rest.ready ? rest.elapsedMs : rest.remainingMs)}</Text>
         {rest.ready && <Banner>{t('session.restReady')}</Banner>}
-        <Body>{t('session.next', { name })}</Body>
         <Row>
           <Button label={t('session.nextSet')} onPress={() => send({ type: 'next_set', at: at() })} />
           <Button variant="secondary" label={t('session.extendRest')} onPress={() => send({ type: 'extend_rest', at: at(), ms: 30_000 })} />
         </Row>
+        <Card>
+          <Text style={styles.upNext}>{t('session.upNext')}</Text>
+          <Heading>{name}</Heading>
+          <Body>{setLine}</Body>
+          {loadable && suggested !== undefined && <Body muted>{t('session.suggestedLoad', { load: t('common.kg', { value: suggested }) })}</Body>}
+          {card && (
+            <View style={styles.figure}>
+              <ExerciseDemo card={card} size={160} />
+            </View>
+          )}
+          {card && <ExerciseGuide card={card} mistakes={startsExercise} />}
+        </Card>
         <Button variant="danger" label={t('session.stop')} onPress={() => finish('stop')} />
         {notice ? <Body muted>{notice}</Body> : null}
       </Screen>
@@ -209,14 +255,17 @@ export function StrengthRunner({
     send({ type: 'add_set', at: at(), newSetId: added.extra.id, afterSetId: added.afterSetId });
   };
 
+  const remaining = restOfExercise(sets, rt.setIds, rt.index);
+  const skipExercise = () =>
+    Alert.alert(t('session.skipExercise'), t('session.skipExerciseConfirm', { count: remaining.length, name }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('session.skipExercise'), style: 'destructive', onPress: () => send({ type: 'skip_sets', at: at(), setIds: remaining }) },
+    ]);
+
   return (
     <Screen underHeader>
       <Heading>{name}</Heading>
-      <Body>
-        {t('session.setOf', { current: current.setIndex, total: current.setCount })} · {t('session.target', { min: current.targetRepMin, max: current.targetRepMax })}
-        {current.perSide ? ` ${t('session.perSide')}` : ''}
-        {current.setType === 'warmup' ? ` · ${t('stepKinds.warmup')}` : ''}
-      </Body>
+      <Body>{setLine}</Body>
       {prev && <Body muted>{t('session.previousSet', { reps: prev.reps, load: prev.load !== undefined ? t('common.kg', { value: prev.load }) : '–' })}</Body>}
       {card && (
         <Card style={styles.figureCard}>
@@ -250,6 +299,7 @@ export function StrengthRunner({
       <Row>
         <Button variant="secondary" label={t('session.skip')} onPress={() => send({ type: 'skip_set', at: at(), restTargetSec: 0 })} />
         <Button variant="secondary" label={t('session.addSet')} onPress={addSet} />
+        {remaining.length > 1 && <Button variant="secondary" label={t('session.skipExercise')} onPress={skipExercise} />}
       </Row>
       <Row>
         <Button
@@ -271,6 +321,11 @@ export function StrengthRunner({
           }}
         />
       </Row>
+      {card && (
+        <Card>
+          <ExerciseGuide card={card} />
+        </Card>
+      )}
     </Screen>
   );
 }
@@ -279,4 +334,6 @@ const styles = StyleSheet.create({
   kind: { fontSize: type.heading, fontWeight: '700', color: colors.textMuted, textAlign: 'center' },
   timer: { fontSize: type.timer, fontWeight: '800', color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
   figureCard: { alignItems: 'center' },
+  figure: { alignItems: 'center', paddingVertical: spacing.s },
+  upNext: { fontSize: type.small, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 1 },
 });

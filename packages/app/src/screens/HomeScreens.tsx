@@ -5,7 +5,7 @@ import { Alert } from 'react-native';
 import { ChoiceList } from '../components/forms';
 import { Banner, Body, Button, Card, Heading, Screen, Title } from '../components/ui';
 import { useI18n } from '../i18n';
-import { useAppState, useDemoMedia } from '../state';
+import { useAppState, useDemoMedia, useVoiceGuide } from '../state';
 import { BackupSection } from './BackupSection';
 import { FoodTodayCard } from './FoodScreen';
 import { LoadStepsSection } from './LoadStepsSection';
@@ -88,6 +88,7 @@ export function ProfileScreen({ appVersion, onEdit, onDeleted }: Readonly<{ appV
   const { t } = useI18n();
   const { resetAll, updatePreferences } = useAppState();
   const demoMedia = useDemoMedia();
+  const voiceGuide = useVoiceGuide();
   const confirmDelete = () =>
     Alert.alert(t('screens.profile.deleteAll'), t('screens.profile.deleteConfirm'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -122,6 +123,18 @@ export function ProfileScreen({ appVersion, onEdit, onDeleted }: Readonly<{ appV
         {demoMedia === 'video' && (
           <Body muted>{t('screens.profile.demoVideoCoverage', { count: VIDEOS.filter((v) => v.status !== 'rejected').length, total: EXERCISES.length })}</Body>
         )}
+      </Card>
+      <Card>
+        <Heading>{t('screens.profile.voiceGuide')}</Heading>
+        <ChoiceList
+          options={[
+            { value: 'full' as const, label: t('screens.profile.voiceFull'), description: t('screens.profile.voiceFullHint') },
+            { value: 'names' as const, label: t('screens.profile.voiceNames'), description: t('screens.profile.voiceNamesHint') },
+          ]}
+          selected={[voiceGuide]}
+          onToggle={(v) => void updatePreferences({ voiceGuide: v })}
+        />
+        <Body muted>{t('screens.profile.voiceNeedsBulgarian')}</Body>
       </Card>
       {HAS_DRAFT_CONTENT && <Banner>{t('app.demoContent')}</Banner>}
       <TrackingSection />

@@ -4,12 +4,13 @@ import { createTimedRuntime, cuesBetween, progressTimed, reduceTimed, type Timed
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { ExerciseDemo } from '../../components/ExerciseDemo';
-import { Banner, Body, Button, Row, Screen } from '../../components/ui';
-import { cuePhrase, formatClock } from '../../domain/session';
+import { ExerciseGuide } from '../../components/ExerciseGuide';
+import { Banner, Body, Button, Card, Row, Screen } from '../../components/ui';
+import { cuePhrase, exerciseGuide, formatClock } from '../../domain/session';
 import { timedTimeline, type EngineStatus, type SessionEngine } from '../../domain/sessionEngine';
 import { useTicker } from '../../hooks';
 import { useI18n } from '../../i18n';
-import { useAppState } from '../../state';
+import { useAppState, useVoiceGuide } from '../../state';
 import { colors, spacing, type } from '../../theme';
 
 export interface TimedOutcome {
@@ -60,6 +61,16 @@ export function TimedRunner({
     const c = getExercise(id);
     return c ? localize(c.name, locale) : id;
   }, [locale]);
+  const voiceGuide = useVoiceGuide();
+  const describe = useMemo(() => {
+    if (voiceGuide !== 'full') return undefined;
+    return (id: string) => {
+      const c = getExercise(id);
+      return c ? exerciseGuide(c, locale) : '';
+    };
+  }, [voiceGuide, locale]);
+  // Bumped by "back" so the engine gets a fresh timeline and announces the step again.
+  const [rewinds, setRewinds] = useState(0);
 
   const running = rt.state === 'running';
   useTicker(200, running || rt.state === 'paused');
@@ -87,8 +98,8 @@ export function TimedRunner({
   useEffect(() => {
     if (!engine) return;
     const at = platform.monotonicNow();
-    engine.setTimeline(timedTimeline(current, tone, t, nameOf, lastStep.current), engineStatus(rtRef.current, at));
-  }, [engine, current, tone, t, nameOf, platform]);
+    engine.setTimeline(timedTimeline(current, tone, t, nameOf, lastStep.current, describe), engineStatus(rtRef.current, at));
+  }, [engine, current, tone, t, nameOf, platform, describe, rewinds]);
 
   useEffect(() => {
     engine?.setStatus(engineStatus(rt, platform.monotonicNow()));
@@ -116,7 +127,7 @@ export function TimedRunner({
       if (!engine) {
         platform.beep('start');
         platform.vibrate(150);
-        platform.speak(cuePhrase(step, tone, t, nameOf));
+        platform.speak(cuePhrase(step, tone, t, nameOf, describe, current[p.stepIndex - 1]));
       }
     }
     if (p.finished && !ended.current) {
@@ -148,9 +159,16 @@ export function TimedRunner({
     Alert.alert(t('session.alarmingTitle'), t('safety.emergency'));
   };
 
+  const back = () => {
+    lastStep.current = -1;
+    dispatch('back');
+    setRewinds((n) => n + 1);
+  };
+
   const card = step?.exerciseId ? getExercise(step.exerciseId) : undefined;
   const next = step?.nextExerciseId ? getExercise(step.nextExerciseId) : undefined;
   const isWork = step?.kind === 'work';
+  const isRest = step?.kind === 'rest';
   return (
     <Screen underHeader>
       <Text style={[styles.kind, isWork && styles.kindWork]}>{step ? t(`stepKinds.${step.kind}`) : ''}</Text>
@@ -161,12 +179,22 @@ export function TimedRunner({
       {rt.state === 'paused' && initial && rt.seq === initial.runtime.seq && <Body muted>{t('session.resumePaused')}</Body>}
       {card && (
         <View style={styles.figure}>
-          <ExerciseDemo card={card} size={200} animated={running && step?.kind !== 'rest'} />
+          <ExerciseDemo card={card} size={200} animated={running && !isRest} />
           <Text style={styles.name}>{localize(card.name, locale)}</Text>
-          <Body muted>{localize(card.cues[0], locale)}</Body>
         </View>
       )}
-      {next && <Body>{t('session.next', { name: localize(next.name, locale) })}</Body>}
+      {isRest && next ? (
+        <Card>
+          <Text style={styles.upNext}>{t('session.upNext')}</Text>
+          <View style={styles.figure}>
+            <ExerciseDemo card={next} size={160} animated={running} />
+            <Text style={styles.name}>{localize(next.name, locale)}</Text>
+          </View>
+          <ExerciseGuide card={next} mistakes={false} />
+        </Card>
+      ) : (
+        next && <Body>{t('session.next', { name: localize(next.name, locale) })}</Body>
+      )}
       {step?.round && rounds ? <Body muted>{t('session.round', { current: step.round, total: rounds })}</Body> : null}
       <View style={styles.bar}>
         <View style={[styles.barFill, { width: `${Math.round((p.activeMs / rt.totalMs) * 100)}%` }]} />
@@ -177,6 +205,7 @@ export function TimedRunner({
         ) : (
           <Button label={t('session.resume')} onPress={() => dispatch('resume')} disabled={rt.state !== 'paused'} />
         )}
+        <Button variant="secondary" label={t('session.back')} onPress={back} />
         <Button variant="secondary" label={t('session.skip')} onPress={() => dispatch('skip')} />
         {onSwap && card?.easierId ? (
           <Button
@@ -193,6 +222,11 @@ export function TimedRunner({
         <Button variant="danger" label={t('session.stop')} onPress={confirmStop} />
         <Button variant="danger" label={t('session.alarming')} onPress={alarming} />
       </Row>
+      {card && (
+        <Card>
+          <ExerciseGuide card={card} />
+        </Card>
+      )}
       <Body muted>{t('session.keepAwake')}</Body>
       {notice ? <Body muted>{notice}</Body> : null}
     </Screen>
@@ -205,6 +239,7 @@ const styles = StyleSheet.create({
   timer: { fontSize: type.timer, fontWeight: '800', color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
   figure: { alignItems: 'center', gap: spacing.s },
   name: { fontSize: type.heading, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  upNext: { fontSize: type.small, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 1 },
   bar: { height: 10, borderRadius: 5, backgroundColor: colors.border, overflow: 'hidden' },
   barFill: { height: 10, backgroundColor: colors.primary },
 });

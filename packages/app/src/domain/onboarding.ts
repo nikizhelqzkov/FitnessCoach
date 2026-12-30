@@ -142,7 +142,7 @@ export function toProfile(
 ): Profile {
   const prev = meta.previous;
   return ProfileSchema.parse({
-    schemaVersion: 2,
+    schemaVersion: 3,
     id: meta.id,
     createdAtUtc: prev?.createdAtUtc ?? meta.nowUtc,
     updatedAtUtc: meta.nowUtc,

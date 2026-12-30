@@ -5,8 +5,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ExerciseDemo } from '../components/ExerciseDemo';
 import { ExerciseFigure } from '../components/ExerciseFigure';
 import { ExternalDemoLink } from '../components/ExternalDemoLink';
-import { Banner, Body, Card, Heading, Screen, Title } from '../components/ui';
+import { Banner, Body, Button, Card, Heading, Screen, Title } from '../components/ui';
+import { exerciseGuide } from '../domain/session';
 import { useI18n } from '../i18n';
+import { useSpeak } from '../state';
 import { colors, spacing, type } from '../theme';
 
 const CATEGORY_ORDER = ['bodyweight', 'bar_bands', 'free_weights', 'machines', 'cardio', 'warmup', 'cooldown'] as const;
@@ -48,6 +50,7 @@ function equipmentText(card: ExerciseCard, t: (k: string) => string): string {
 
 export function ExerciseDetailScreen({ id, onOpen }: Readonly<{ id: string; onOpen: (id: string) => void }>) {
   const { t, locale } = useI18n();
+  const speak = useSpeak();
   const card = getExercise(id);
   if (!card) return null;
   const easier = card.easierId ? getExercise(card.easierId) : undefined;
@@ -62,6 +65,7 @@ export function ExerciseDetailScreen({ id, onOpen }: Readonly<{ id: string; onOp
       </Card>
       <ExternalDemoLink exerciseId={card.id} />
       <Body>{localize(card.description, locale)}</Body>
+      {speak && <Button variant="secondary" label={t('session.readAloud')} onPress={() => speak(`${name}. ${exerciseGuide(card, locale)}`)} />}
       <Body muted>
         {t('screens.exercise.equipment')}: {equipmentText(card, t)}
       </Body>

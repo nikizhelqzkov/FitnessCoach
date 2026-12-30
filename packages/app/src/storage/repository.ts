@@ -6,6 +6,7 @@ type Migration = (old: Record<string, unknown>) => Record<string, unknown>;
 export const MIGRATIONS: Record<Collection, Record<number, Migration>> = {
   profiles: {
     1: (old) => ({ ...old, schemaVersion: 2, preferences: { demoMedia: 'video' } }),
+    2: (old) => ({ ...old, schemaVersion: 3, preferences: { ...(old.preferences as object), voiceGuide: 'full' } }),
   },
   plans: {},
   sessions: {},
@@ -14,17 +15,19 @@ export const MIGRATIONS: Record<Collection, Record<number, Migration>> = {
     1: (old) => ({ ...old, schemaVersion: 2 }),
   },
   templates: {},
-  checkpoints: {},
+  checkpoints: {
+    1: (old) => ({ ...old, schemaVersion: 2 }),
+  },
 };
 
 export const CURRENT_VERSION: Record<Collection, number> = {
-  profiles: 2,
+  profiles: 3,
   plans: 1,
   sessions: 1,
   measurements: 1,
   food: 2,
   templates: 1,
-  checkpoints: 1,
+  checkpoints: 2,
 };
 
 export class StorageError extends Error {

@@ -41,6 +41,14 @@ describe('Repository', () => {
     expect(await new Repository(adapter).get('profiles', v1.id)).toEqual(makeProfile());
   });
 
+  it('migrates a v2 profile to v3 keeping its demo choice and reading descriptions aloud by default', async () => {
+    const adapter = new MemoryStorage();
+    const v3 = makeProfile({ preferences: { demoMedia: 'illustration', voiceGuide: 'full' } });
+    const v2 = { ...v3, schemaVersion: 2, preferences: { demoMedia: 'illustration' } };
+    await adapter.put('profiles', { id: v2.id, profileId: v2.id, schemaVersion: 2, updatedAtUtc: v2.updatedAtUtc, json: JSON.stringify(v2) });
+    expect(await new Repository(adapter).get('profiles', v2.id)).toEqual(v3);
+  });
+
   it('wipeAll deletes everything', async () => {
     expect(MIGRATIONS.sessions).toEqual({});
     const repo = new Repository(new MemoryStorage());

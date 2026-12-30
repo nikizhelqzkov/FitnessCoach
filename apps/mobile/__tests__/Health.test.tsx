@@ -112,7 +112,7 @@ test('weight tracking switched on in Profile; entries with a decimal comma, a ju
   expect(texts(tree.root)).toContain('Какво следиш');
   await press(tree.root, 'Тегло');
   expect((await repository.listAll('profiles'))[0]?.tracking).toMatchObject({ weight: true, waist: false, journal: false });
-  expect((await repository.listAll('profiles'))[0]?.schemaVersion).toBe(2);
+  expect((await repository.listAll('profiles'))[0]?.schemaVersion).toBe(3);
 
   await press(tree.root, 'Напредък');
   expect(texts(tree.root)).toContain('Още няма записи.');

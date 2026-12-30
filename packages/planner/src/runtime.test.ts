@@ -48,6 +48,26 @@ describe('timed runtime', () => {
     expect(rt.skippedSteps).toEqual([0]);
   });
 
+  it('back restarts the current step after 3 s and goes to the previous step before that', () => {
+    let rt = createTimedRuntime(D);
+    rt = reduceTimed(rt, { type: 'start', at: 0 });
+    rt = reduceTimed(rt, { type: 'back', at: 30_000 });
+    expect(progressTimed(rt, 30_000)).toMatchObject({ stepIndex: 1, stepElapsedMs: 0, activeMs: 20_000 });
+    rt = reduceTimed(rt, { type: 'back', at: 31_000 });
+    expect(progressTimed(rt, 31_000)).toMatchObject({ stepIndex: 0, stepElapsedMs: 0, activeMs: 0 });
+    expect(rt.skippedMs).toBe(-31_000);
+    expect(reduceTimed(createTimedRuntime(D), { type: 'back', at: 0 }).state).toBe('ready');
+  });
+
+  it('a skipped step counts again once back returns to it', () => {
+    let rt = createTimedRuntime(D);
+    rt = reduceTimed(rt, { type: 'start', at: 0 });
+    rt = reduceTimed(rt, { type: 'skip', at: 5_000 });
+    rt = reduceTimed(rt, { type: 'back', at: 6_000 });
+    expect(progressTimed(rt, 6_000).stepIndex).toBe(0);
+    expect(rt.skippedSteps).toEqual([]);
+  });
+
   it('emits countdown and step cues, but never replays missed cues after a gap', () => {
     expect(cuesBetween(D, 16_500, 17_500)).toEqual([{ type: 'countdown', stepIndex: 0, secondsLeft: 3 }]);
     expect(cuesBetween(D, 19_500, 20_200)).toEqual([{ type: 'step_start', stepIndex: 1 }]);
@@ -114,5 +134,19 @@ describe('strength runtime', () => {
     rt = reduceStrength(rt, { type: 'add_set', at: 61_000, newSetId: 'a4', afterSetId: 'a3' });
     expect(rt.setIds).toEqual(['a1', 'a2', 'a3', 'a4', 'b1']);
     expect(rt.setIds[rt.index]).toBe('a2');
+  });
+
+  it('skipping the rest of an exercise marks its sets skipped and rests 0 s before the next exercise', () => {
+    let rt = createStrengthRuntime(['a1', 'a2', 'a3', 'b1']);
+    rt = reduceStrength(rt, { type: 'start', at: 0 });
+    rt = reduceStrength(rt, { type: 'complete_set', at: 0, result: { actualReps: 10 }, restTargetSec: 60 });
+    expect(reduceStrength(rt, { type: 'skip_sets', at: 1_000, setIds: ['a2', 'a3'] })).toBe(rt);
+    rt = reduceStrength(rt, { type: 'next_set', at: 60_000 });
+    rt = reduceStrength(rt, { type: 'skip_sets', at: 61_000, setIds: ['a2', 'a3'] });
+    expect(rt.setIds[rt.index]).toBe('b1');
+    expect(rt.results['a2']?.completion).toBe('skipped');
+    expect(rt.results['a3']?.completion).toBe('skipped');
+    expect(rt.phase).toBe('rest');
+    expect(restStatus(rt, 61_000).ready).toBe(true);
   });
 });

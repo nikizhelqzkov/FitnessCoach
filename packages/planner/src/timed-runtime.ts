@@ -19,9 +19,11 @@ export interface TimedRuntime {
 }
 
 export type TimedCommand =
-  | { type: 'start' | 'pause' | 'resume' | 'skip' | 'stop' | 'complete'; at: number; commandId?: string; seq?: number };
+  | { type: 'start' | 'pause' | 'resume' | 'skip' | 'back' | 'stop' | 'complete'; at: number; commandId?: string; seq?: number };
 
 const MAX_REMEMBERED_COMMANDS = 64;
+/** "Back" within the first seconds of a step goes to the previous step; later it restarts the current one. */
+export const BACK_TO_PREVIOUS_MS = 3_000;
 
 export function createTimedRuntime(durationsMs: readonly number[]): TimedRuntime {
   return {
@@ -113,6 +115,21 @@ function skipTimed(rt: TimedRuntime, base: TimedRuntime, at: number): TimedRunti
   };
 }
 
+/** Rewinds by moving the skip offset back (it may become negative); steps from the target on count as not skipped. */
+function backTimed(rt: TimedRuntime, base: TimedRuntime, at: number): TimedRuntime {
+  if (rt.state !== 'running' && rt.state !== 'paused') return rt;
+  const p = progressTimed(rt, at);
+  if (p.finished) return rt;
+  const toPrevious = p.stepElapsedMs < BACK_TO_PREVIOUS_MS && p.stepIndex > 0;
+  const target = toPrevious ? p.stepIndex - 1 : p.stepIndex;
+  const rewindMs = p.stepElapsedMs + (toPrevious ? (rt.durationsMs[target] ?? 0) : 0);
+  return {
+    ...base,
+    skippedMs: rt.skippedMs - rewindMs,
+    skippedSteps: rt.skippedSteps.filter((i) => i < target),
+  };
+}
+
 function stopTimed(rt: TimedRuntime, base: TimedRuntime, at: number): TimedRuntime {
   if (rt.state === 'ready') return { ...base, state: 'stopped', endedAt: at };
   const closePause = rt.pauseStartedAt !== null ? Math.max(0, at - rt.pauseStartedAt) : 0;
@@ -138,6 +155,8 @@ export function reduceTimed(rt: TimedRuntime, cmd: TimedCommand): TimedRuntime {
       return resumeTimed(rt, base, cmd.at);
     case 'skip':
       return skipTimed(rt, base, cmd.at);
+    case 'back':
+      return backTimed(rt, base, cmd.at);
     case 'stop':
       return stopTimed(rt, base, cmd.at);
     case 'complete':

@@ -37,6 +37,8 @@ export type StrengthCommand = { at: number; commandId?: string; seq?: number } &
   | { type: 'next_set' }
   | { type: 'extend_rest'; ms: number }
   | { type: 'add_set'; newSetId: string; afterSetId: string }
+  /** Skips the current set and the following ones listed here (the rest of the exercise), then rests 0 s. */
+  | { type: 'skip_sets'; setIds: readonly string[] }
   | { type: 'edit_set'; setId: string; result: Omit<SetResult, 'completion' | 'restActualSec'> }
   | { type: 'pause' }
   | { type: 'resume' }
@@ -118,6 +120,17 @@ function nextSet(rt: StrengthRuntime, base: StrengthRuntime, at: number): Streng
   return { ...base, results: closeRest(rt, at), phase: 'work', restStartedAt: null, restExtraMs: 0 };
 }
 
+function skipSets(rt: StrengthRuntime, base: StrengthRuntime, setIds: readonly string[], at: number): StrengthRuntime {
+  if (rt.state !== 'running' || rt.phase !== 'work') return rt;
+  const wanted = new Set(setIds);
+  let end = rt.index;
+  while (end < rt.setIds.length && wanted.has(rt.setIds[end] as string)) end++;
+  if (end === rt.index) return rt;
+  const results = { ...rt.results };
+  for (const id of rt.setIds.slice(rt.index, end)) results[id] = { completion: 'skipped' };
+  return { ...base, results, index: end, phase: 'rest', restStartedAt: at, restTargetMs: 0, restExtraMs: 0 };
+}
+
 /** Inserts after `afterSetId`, but never before the current set, so finished sets keep their order. */
 function addSet(rt: StrengthRuntime, base: StrengthRuntime, newSetId: string, afterSetId: string): StrengthRuntime {
   if (!isActive(rt.state) || rt.setIds.includes(newSetId)) return rt;
@@ -172,6 +185,8 @@ export function reduceStrength(rt: StrengthRuntime, cmd: StrengthCommand): Stren
       return recordSet(rt, base, cmd);
     case 'next_set':
       return nextSet(rt, base, cmd.at);
+    case 'skip_sets':
+      return skipSets(rt, base, cmd.setIds, cmd.at);
     case 'extend_rest':
       if (rt.phase !== 'rest') return rt;
       return { ...base, restExtraMs: rt.restExtraMs + Math.max(0, cmd.ms) };

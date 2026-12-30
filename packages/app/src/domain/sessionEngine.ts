@@ -75,12 +75,13 @@ export function timedTimeline(
   t: T,
   nameOf: (exerciseId: string) => string,
   announcedStep: number,
+  describe?: (exerciseId: string) => string,
 ): EngineTimeline {
   return {
-    steps: steps.map((s) => ({
+    steps: steps.map((s, i) => ({
       durationMs: s.durationMs,
       title: s.exerciseId ? `${t(`stepKinds.${s.kind}`)} · ${nameOf(s.exerciseId)}` : t(`stepKinds.${s.kind}`),
-      phrase: cuePhrase(s, tone, t, nameOf),
+      phrase: cuePhrase(s, tone, t, nameOf, describe, steps[i - 1]),
     })),
     countdown: true,
     end: { kind: 'finish', phrase: cuePhrase(undefined, tone, t, nameOf) },

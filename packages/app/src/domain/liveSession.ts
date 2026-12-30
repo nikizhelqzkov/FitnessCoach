@@ -78,7 +78,7 @@ export function recordBase(live: LiveSession, ctx: SessionContext, plan: PlanRef
 
 export function toCheckpoint(live: LiveSession, ctx: SessionContext, phase: CheckpointPhase, now: ClockAnchor): SessionCheckpoint {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: ACTIVE_CHECKPOINT_ID,
     profileId: ctx.profileId,
     sessionId: live.sessionId,

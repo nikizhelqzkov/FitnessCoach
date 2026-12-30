@@ -56,7 +56,7 @@ function FakeSurface({ file, style }: Readonly<VideoSurfaceProps>) {
 
 async function renderDemo(id: string, demoMedia: 'video' | 'illustration', surface = true) {
   const repository = new Repository(new MemoryStorage());
-  await repository.save('profiles', makeProfile({ preferences: { demoMedia } }));
+  await repository.save('profiles', makeProfile({ preferences: { demoMedia, voiceGuide: 'full' } }));
   const card = getExercise(id);
   if (!card) throw new Error(id);
   let tree!: ReactTestRenderer.ReactTestRenderer;
