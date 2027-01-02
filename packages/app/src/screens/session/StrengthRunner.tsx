@@ -6,14 +6,17 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { ExerciseDemo } from '../../components/ExerciseDemo';
 import { ExerciseGuide } from '../../components/ExerciseGuide';
 import { MusicBar } from '../../components/MusicBar';
+import { ProgressRing } from '../../components/ProgressRing';
+import { TvBar } from '../../components/TvBar';
 import { Chips, Stepper } from '../../components/forms';
-import { Banner, Body, Button, Card, Heading, Row, Screen } from '../../components/ui';
+import { Banner, Body, Button, Card, Heading, Pill, Row, Screen } from '../../components/ui';
 import { exerciseGuide, formatClock } from '../../domain/session';
 import { restTimeline, type SessionEngine } from '../../domain/sessionEngine';
 import { useTicker } from '../../hooks';
 import { useI18n } from '../../i18n';
-import { useAppState, useVoiceGuide } from '../../state';
-import { colors, spacing, type } from '../../theme';
+import { useAppState, useDemoMedia, useVoiceGuide } from '../../state';
+import { colors, phaseColors, radius, spacing, type } from '../../theme';
+import { usePublishTv } from '../../tv';
 
 export interface StrengthOutcome {
   runtime: StrengthRuntime;
@@ -22,6 +25,20 @@ export interface StrengthOutcome {
 }
 
 const LOAD_STEP = 0.5;
+const RING = 220;
+
+function SetDots({ done, total, color }: Readonly<{ done: number; total: number; color: string }>) {
+  return (
+    <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {Array.from({ length: total }, (_, i) => (
+        <View
+          key={`set-${i}`}
+          style={[styles.dot, i <= done && { borderColor: color }, i < done && { backgroundColor: color }]}
+        />
+      ))}
+    </View>
+  );
+}
 
 function previousSet(history: readonly SessionRecord[], step: SetStep): { reps: number; load?: number } | undefined {
   const ordered = [...history].sort((a, b) => (a.endedAtUtc ?? a.updatedAtUtc).localeCompare(b.endedAtUtc ?? b.updatedAtUtc));
@@ -203,6 +220,28 @@ export function StrengthRunner({
     }
   });
 
+  const setLine = current
+    ? `${t('session.setOf', { current: current.setIndex, total: current.setCount })} · ${t('session.target', { min: current.targetRepMin, max: current.targetRepMax })}${current.perSide ? ` ${t('session.perSide')}` : ''}${current.setType === 'warmup' ? ` · ${t('stepKinds.warmup')}` : ''}`
+    : '';
+  const resting = rt.phase === 'rest';
+  const restClock = formatClock(rest.ready ? rest.elapsedMs : rest.remainingMs);
+  const restProgress = rest.ready || restMs <= 0 ? 1 : rest.elapsedMs / restMs;
+  const warmupSet = current?.setType === 'warmup';
+  const workPhase = warmupSet ? 'warmup' : 'set';
+  const demo = useDemoMedia();
+  usePublishTv({
+    locale,
+    phase: resting ? 'set_rest' : workPhase,
+    clock: resting ? restClock : undefined,
+    progress: resting ? restProgress : undefined,
+    exerciseId: resting ? undefined : current?.exerciseId,
+    nextExerciseId: resting ? current?.exerciseId : undefined,
+    caption: setLine,
+    demo,
+    moving: rt.state === 'running',
+    paused: rt.state === 'paused',
+  });
+
   if (rt.state === 'paused') {
     return (
       <Screen underHeader>
@@ -218,14 +257,18 @@ export function StrengthRunner({
   const card = getExercise(current.exerciseId);
   const name = card ? localize(card.name, locale) : current.exerciseId;
   const loadable = current.loadBasis !== 'bodyweight' && current.loadBasis !== 'band';
-  const setLine = `${t('session.setOf', { current: current.setIndex, total: current.setCount })} · ${t('session.target', { min: current.targetRepMin, max: current.targetRepMax })}${current.perSide ? ` ${t('session.perSide')}` : ''}${current.setType === 'warmup' ? ` · ${t('stepKinds.warmup')}` : ''}`;
   const suggested = current.suggestedLoadKg ?? prev?.load;
 
-  if (rt.phase === 'rest') {
+  if (resting) {
+    const restTint = phaseColors.set_rest;
     return (
       <Screen underHeader>
-        <Text style={styles.kind}>{t('session.restTimer')}</Text>
-        <Text style={styles.timer}>{formatClock(rest.ready ? rest.elapsedMs : rest.remainingMs)}</Text>
+        <View style={[styles.hero, { backgroundColor: restTint.soft }]}>
+          <Pill color={restTint.strong}>{t('session.restTimer')}</Pill>
+          <ProgressRing size={RING} progress={restProgress} color={rest.ready ? phaseColors.set.strong : restTint.strong}>
+            <Text style={styles.timer}>{restClock}</Text>
+          </ProgressRing>
+        </View>
         {rest.ready && <Banner>{t('session.restReady')}</Banner>}
         <Row>
           <Button label={t('session.nextSet')} onPress={() => send({ type: 'next_set', at: at() })} />
@@ -244,6 +287,7 @@ export function StrengthRunner({
           {card && <ExerciseGuide card={card} mistakes={startsExercise} />}
         </Card>
         <MusicBar />
+        <TvBar />
         <Button variant="danger" label={t('session.stop')} onPress={() => finish('stop')} />
         {notice ? <Body muted>{notice}</Body> : null}
       </Screen>
@@ -264,16 +308,17 @@ export function StrengthRunner({
       { text: t('session.skipExercise'), style: 'destructive', onPress: () => send({ type: 'skip_sets', at: at(), setIds: remaining }) },
     ]);
 
+  const setTint = phaseColors[workPhase];
   return (
     <Screen underHeader>
-      <Heading>{name}</Heading>
-      <Body>{setLine}</Body>
-      {prev && <Body muted>{t('session.previousSet', { reps: prev.reps, load: prev.load !== undefined ? t('common.kg', { value: prev.load }) : '–' })}</Body>}
-      {card && (
-        <Card style={styles.figureCard}>
-          <ExerciseDemo card={card} size={160} />
-        </Card>
-      )}
+      <View style={[styles.hero, { backgroundColor: setTint.soft }]}>
+        <Pill color={setTint.strong}>{warmupSet ? t('stepKinds.warmup') : t('stepKinds.work')}</Pill>
+        <Heading>{name}</Heading>
+        <SetDots done={current.setIndex - 1} total={current.setCount} color={setTint.strong} />
+        <Body>{setLine}</Body>
+        {prev && <Body muted>{t('session.previousSet', { reps: prev.reps, load: prev.load !== undefined ? t('common.kg', { value: prev.load }) : '–' })}</Body>}
+        {card && <ExerciseDemo card={card} size={160} />}
+      </View>
       <Row>
         <Stepper label={t('session.reps')} value={reps} step={1} onChange={setReps} />
         {loadable && <Stepper label={t('session.load')} value={load} step={LOAD_STEP} onChange={setLoad} />}
@@ -324,6 +369,7 @@ export function StrengthRunner({
         />
       </Row>
       <MusicBar />
+      <TvBar />
       {card && (
         <Card>
           <ExerciseGuide card={card} />
@@ -334,9 +380,10 @@ export function StrengthRunner({
 }
 
 const styles = StyleSheet.create({
-  kind: { fontSize: type.heading, fontWeight: '700', color: colors.textMuted, textAlign: 'center' },
-  timer: { fontSize: type.timer, fontWeight: '800', color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  figureCard: { alignItems: 'center' },
+  hero: { borderRadius: radius.m, padding: spacing.m, gap: spacing.s, alignItems: 'center' },
+  timer: { fontSize: type.ringTimer, fontWeight: '800', color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
   figure: { alignItems: 'center', paddingVertical: spacing.s },
   upNext: { fontSize: type.small, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 1 },
+  dots: { flexDirection: 'row', gap: spacing.s },
+  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface },
 });

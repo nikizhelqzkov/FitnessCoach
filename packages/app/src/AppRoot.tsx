@@ -11,7 +11,7 @@ import type { HealthStore } from './domain/health';
 import type { SessionPlatform } from './domain/session';
 import type { SessionEngine } from './domain/sessionEngine';
 import type { WearBridge } from './domain/watch';
-import type { BackupCrypto, FileExchange, MusicControl, PdfExporter } from './ports';
+import type { BackupCrypto, ExternalDisplay, FileExchange, MusicControl, PdfExporter } from './ports';
 import type { Repository } from './storage/repository';
 
 export function AppRoot({
@@ -27,6 +27,7 @@ export function AppRoot({
   backupCrypto,
   fileExchange,
   music,
+  display,
   locale = 'bg',
 }: Readonly<{
   appVersion: string;
@@ -41,9 +42,13 @@ export function AppRoot({
   backupCrypto?: BackupCrypto;
   fileExchange?: FileExchange;
   music?: MusicControl;
+  display?: ExternalDisplay;
   locale?: Locale;
 }>) {
-  const documents = useMemo(() => ({ pdfExporter, backupCrypto, fileExchange, music }), [pdfExporter, backupCrypto, fileExchange, music]);
+  const documents = useMemo(
+    () => ({ pdfExporter, backupCrypto, fileExchange, music, display }),
+    [pdfExporter, backupCrypto, fileExchange, music, display],
+  );
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" />

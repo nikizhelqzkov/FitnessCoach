@@ -26,6 +26,16 @@ export interface MusicControl {
   press(key: MusicKey): void;
 }
 
+/** A TV or monitor reached by screen casting, HDMI or USB-C; without `present` the system mirrors the phone. */
+export interface ExternalDisplay {
+  /** Opens the system screen-casting settings; `false` when the device has none. */
+  openCastSettings(): Promise<boolean>;
+  isConnected(): Promise<boolean>;
+  onChange(listener: (connected: boolean) => void): () => void;
+  /** Shows (true) or removes (false) the big workout view on the connected screen. */
+  present(on: boolean): void;
+}
+
 /** WebCrypto layout: 16-byte salt, 12-byte IV, 128-bit tag appended to the ciphertext, standard base64. */
 export const BACKUP_CRYPTO = { iterations: 600_000, saltBytes: 16, ivBytes: 12, tagBits: 128 } as const;
 

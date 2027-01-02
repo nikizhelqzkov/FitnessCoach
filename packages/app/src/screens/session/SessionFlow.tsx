@@ -27,6 +27,7 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { ChoiceList, Chips } from '../../components/forms';
+import { TvBar } from '../../components/TvBar';
 import { Banner, Body, Button, Card, Heading, Row, Screen, Title } from '../../components/ui';
 import { decideAfterSession, type Proposal } from '../../domain/adaptation';
 import { newId } from '../../domain/ids';
@@ -35,6 +36,7 @@ import { timedSteps } from '../../domain/session';
 import { canRunOnWatch, toWatchPlan, unconfirmedWork, watchStepTitle, withWatchFeedback } from '../../domain/watch';
 import { useI18n } from '../../i18n';
 import { useAppState } from '../../state';
+import { useTvPresentation } from '../../tv';
 import { ProposalCard } from './ProposalCard';
 import { StrengthRunner, type StrengthOutcome } from './StrengthRunner';
 import { TimedRunner, type TimedOutcome } from './TimedRunner';
@@ -242,6 +244,7 @@ function ReadinessStep({
       {action?.action === 'proceed' && <Button label={t('session.start')} onPress={() => onBegin(false)} />}
       {action?.action === 'proceed' && watch && <Button variant="secondary" label={t('watch.start')} onPress={() => void beginWatch()} />}
       {watchFailed && <Banner>{t('watch.notReached')}</Banner>}
+      {action?.action === 'proceed' && <TvBar />}
       {action?.action === 'offer_easier' && (
         <>
           <Body>{t('readiness.offerEasier')}</Body>
@@ -294,6 +297,7 @@ export function SessionFlow({ source, onClose }: Readonly<{ source: SessionSourc
   useEffect(() => {
     if (restoredRunner) void startEngine();
   }, [restoredRunner, startEngine]);
+  useTvPresentation();
   if (!profile || !workout) return null;
   const tone = profile.commandTone;
   const engine = engineSession.engine;

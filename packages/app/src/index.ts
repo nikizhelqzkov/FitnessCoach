@@ -3,6 +3,7 @@ export { ExerciseFigure } from './components/ExerciseFigure';
 export { ExerciseDemo, VideoSurfaceProvider, type VideoSurface, type VideoSurfaceProps } from './components/ExerciseDemo';
 export { I18nProvider, useI18n } from './i18n';
 export { colors, spacing, type, touch, figurePalette } from './theme';
+export { TvScreen } from './screens/TvScreen';
 export { AppStateProvider, useAppState, type Clock } from './state';
 export { silentPlatform, type SessionPlatform } from './domain/session';
 export type { EngineAction, EngineStatus, EngineTexts, EngineTimeline, SessionEngine } from './domain/sessionEngine';
@@ -27,6 +28,7 @@ export {
   isBackupCryptoError,
   toBackupEnvelope,
   type BackupCrypto,
+  type ExternalDisplay,
   type FileExchange,
   type MusicControl,
   type MusicKey,

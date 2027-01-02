@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, touch, type } from '../theme';
+import { colors, radius, shadow, spacing, touch, type } from '../theme';
 
 /** `underHeader`: the native stack header already covers the top inset. */
 export function Screen({
@@ -90,35 +90,55 @@ export function Row({ children }: Readonly<{ children: React.ReactNode }>) {
   return <View style={styles.row}>{children}</View>;
 }
 
+/** Coloured label of the workout part (warm-up, work, rest…). */
+export function Pill({ children, color }: Readonly<{ children: React.ReactNode; color: string }>) {
+  return (
+    <View style={[styles.pill, { backgroundColor: color }]}>
+      <Text style={styles.pillText}>{children}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.m, gap: spacing.m },
-  title: { fontSize: type.title, fontWeight: '700', color: colors.text },
+  title: { fontSize: type.title, fontWeight: '800', color: colors.text },
   heading: { fontSize: type.heading, fontWeight: '700', color: colors.text },
   body: { fontSize: type.body, color: colors.text, lineHeight: type.body * 1.4 },
   muted: { color: colors.textMuted },
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 12,
+    borderRadius: radius.m,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.m,
     gap: spacing.s,
+    boxShadow: shadow.card,
   },
-  banner: { backgroundColor: colors.warningBg, borderRadius: 8, padding: spacing.s, borderWidth: 1, borderColor: colors.accent },
+  banner: {
+    backgroundColor: colors.warningBg,
+    borderRadius: radius.s,
+    padding: spacing.s,
+    paddingLeft: spacing.m,
+    borderWidth: 1,
+    borderLeftWidth: 6,
+    borderColor: colors.accent,
+  },
   bannerText: { fontSize: type.small, color: colors.text, fontWeight: '600' },
   button: {
     minHeight: touch.minHeight,
-    borderRadius: 10,
+    borderRadius: radius.s,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.m,
   },
-  buttonSecondary: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.primary },
+  buttonSecondary: { backgroundColor: colors.primarySoft, borderWidth: 2, borderColor: colors.primary },
   buttonDanger: { backgroundColor: colors.danger },
   pressed: { opacity: 0.6 },
   buttonText: { color: colors.onPrimary, fontSize: type.body, fontWeight: '700' },
   buttonTextSecondary: { color: colors.primary },
   row: { flexDirection: 'row', gap: spacing.s, alignItems: 'center', flexWrap: 'wrap' },
+  pill: { alignSelf: 'center', borderRadius: radius.pill, paddingVertical: spacing.xs, paddingHorizontal: spacing.m },
+  pillText: { color: colors.onPrimary, fontSize: type.body, fontWeight: '800', letterSpacing: 0.5 },
 });

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { BackupCrypto, FileExchange, MusicControl, PdfExporter } from './ports';
+import type { BackupCrypto, ExternalDisplay, FileExchange, MusicControl, PdfExporter } from './ports';
 
 /** Optional platform services; a missing one hides the feature that needs it. */
 export interface DocumentPorts {
@@ -7,6 +7,7 @@ export interface DocumentPorts {
   backupCrypto?: BackupCrypto;
   fileExchange?: FileExchange;
   music?: MusicControl;
+  display?: ExternalDisplay;
 }
 
 const DocumentPortsContext = createContext<DocumentPorts>({});

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { version } from './package.json';
 import { androidBackupCrypto, androidFileExchange, androidPdfExporter } from './src/documents';
+import { androidDisplay } from './src/display';
 import { androidHealthStore } from './src/health';
 import { androidMusic } from './src/music';
 import { openEncryptedStorage } from './src/storage';
@@ -55,6 +56,7 @@ export default function App() {
       backupCrypto={androidBackupCrypto}
       fileExchange={androidFileExchange}
       music={androidMusic}
+      display={androidDisplay}
     />
   );
 }

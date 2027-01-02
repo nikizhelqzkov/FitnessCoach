@@ -6,13 +6,18 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { ExerciseDemo } from '../../components/ExerciseDemo';
 import { ExerciseGuide } from '../../components/ExerciseGuide';
 import { MusicBar } from '../../components/MusicBar';
-import { Banner, Body, Button, Card, Row, Screen } from '../../components/ui';
+import { ProgressRing } from '../../components/ProgressRing';
+import { TvBar } from '../../components/TvBar';
+import { Banner, Body, Button, Card, Pill, Row, Screen } from '../../components/ui';
 import { cuePhrase, exerciseGuide, formatClock } from '../../domain/session';
 import { timedTimeline, type EngineStatus, type SessionEngine } from '../../domain/sessionEngine';
 import { useTicker } from '../../hooks';
 import { useI18n } from '../../i18n';
-import { useAppState, useVoiceGuide } from '../../state';
-import { colors, spacing, type } from '../../theme';
+import { useAppState, useDemoMedia, useVoiceGuide } from '../../state';
+import { colors, phaseColors, radius, spacing, type } from '../../theme';
+import { usePublishTv } from '../../tv';
+
+const RING = 236;
 
 export interface TimedOutcome {
   runtime: TimedRuntime;
@@ -168,22 +173,43 @@ export function TimedRunner({
 
   const card = step?.exerciseId ? getExercise(step.exerciseId) : undefined;
   const next = step?.nextExerciseId ? getExercise(step.nextExerciseId) : undefined;
-  const isWork = step?.kind === 'work';
   const isRest = step?.kind === 'rest';
+  const tint = phaseColors[step?.kind ?? 'work'];
+  const clock = formatClock(p.stepRemainingMs);
+  const stepProgress = step && step.durationMs > 0 ? 1 - p.stepRemainingMs / step.durationMs : 0;
+  const roundLine = step?.round && rounds ? t('session.round', { current: step.round, total: rounds }) : undefined;
+  const demo = useDemoMedia();
+  usePublishTv({
+    locale,
+    phase: step?.kind ?? 'work',
+    clock,
+    progress: stepProgress,
+    exerciseId: step?.exerciseId,
+    nextExerciseId: step?.nextExerciseId,
+    caption: roundLine,
+    demo,
+    moving: running && !isRest,
+    paused: rt.state === 'paused',
+  });
   return (
     <Screen underHeader>
-      <Text style={[styles.kind, isWork && styles.kindWork]}>{step ? t(`stepKinds.${step.kind}`) : ''}</Text>
-      <Text style={styles.timer} accessibilityRole="timer" accessibilityLabel={formatClock(p.stepRemainingMs)}>
-        {formatClock(p.stepRemainingMs)}
-      </Text>
+      <View style={[styles.hero, { backgroundColor: tint.soft }]}>
+        {step && <Pill color={tint.strong}>{t(`stepKinds.${step.kind}`)}</Pill>}
+        <ProgressRing size={RING} progress={stepProgress} color={tint.strong}>
+          <Text style={styles.timer} accessibilityRole="timer" accessibilityLabel={clock}>
+            {clock}
+          </Text>
+        </ProgressRing>
+        {card && (
+          <View style={styles.figure}>
+            <ExerciseDemo card={card} size={180} animated={running && !isRest} />
+            <Text style={styles.name}>{localize(card.name, locale)}</Text>
+          </View>
+        )}
+        {roundLine ? <Body muted>{roundLine}</Body> : null}
+      </View>
       {rt.state === 'paused' && <Banner>{t('session.paused')}</Banner>}
       {rt.state === 'paused' && initial && rt.seq === initial.runtime.seq && <Body muted>{t('session.resumePaused')}</Body>}
-      {card && (
-        <View style={styles.figure}>
-          <ExerciseDemo card={card} size={200} animated={running && !isRest} />
-          <Text style={styles.name}>{localize(card.name, locale)}</Text>
-        </View>
-      )}
       {isRest && next ? (
         <Card>
           <Text style={styles.upNext}>{t('session.upNext')}</Text>
@@ -196,9 +222,8 @@ export function TimedRunner({
       ) : (
         next && <Body>{t('session.next', { name: localize(next.name, locale) })}</Body>
       )}
-      {step?.round && rounds ? <Body muted>{t('session.round', { current: step.round, total: rounds })}</Body> : null}
       <View style={styles.bar}>
-        <View style={[styles.barFill, { width: `${Math.round((p.activeMs / rt.totalMs) * 100)}%` }]} />
+        <View style={[styles.barFill, { backgroundColor: tint.strong, width: `${Math.round((p.activeMs / rt.totalMs) * 100)}%` }]} />
       </View>
       <Row>
         {running ? (
@@ -224,6 +249,7 @@ export function TimedRunner({
         <Button variant="danger" label={t('session.alarming')} onPress={alarming} />
       </Row>
       <MusicBar />
+      <TvBar />
       {card && (
         <Card>
           <ExerciseGuide card={card} />
@@ -236,12 +262,11 @@ export function TimedRunner({
 }
 
 const styles = StyleSheet.create({
-  kind: { fontSize: type.heading, fontWeight: '700', color: colors.textMuted, textAlign: 'center' },
-  kindWork: { color: colors.primary },
-  timer: { fontSize: type.timer, fontWeight: '800', color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  hero: { borderRadius: radius.m, padding: spacing.m, gap: spacing.m, alignItems: 'center' },
+  timer: { fontSize: type.ringTimer, fontWeight: '800', color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
   figure: { alignItems: 'center', gap: spacing.s },
   name: { fontSize: type.heading, fontWeight: '700', color: colors.text, textAlign: 'center' },
   upNext: { fontSize: type.small, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 1 },
   bar: { height: 10, borderRadius: 5, backgroundColor: colors.border, overflow: 'hidden' },
-  barFill: { height: 10, backgroundColor: colors.primary },
+  barFill: { height: 10 },
 });

@@ -62,6 +62,8 @@ flowchart LR
 | `VideoSurface` | Fabric компонент `FcVideoView` (MediaPlayer + TextureView, assets) | `<video muted loop playsinline>` | фиктивен компонент |
 | `BackupCrypto` | `javax.crypto` PBKDF2WithHmacSHA256 + AES/GCM (TurboModule `FcBackupCrypto`) | WebCrypto (същият формат) | WebCrypto в Node + обща фикстура |
 | `FileExchange` | Storage Access Framework (TurboModule `FcFiles`) | Blob + `<a download>`, `<input type=file>` | фиктивен |
+| `MusicControl` | медийни бутони през `AudioManager` + избор на музикално приложение (TurboModule `FcMusic`); гласът стихва музиката (`AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK`) | няма | фиктивен |
+| `ExternalDisplay` | системно предаване на екрана (`Settings.ACTION_CAST_SETTINGS`) + `Presentation` с втори React surface `FitnessCoachTv` (TurboModule `FcDisplay`) | няма (AirPlay огледало от системата) | фиктивен + `TvScreen` |
 
 ## Данни
 

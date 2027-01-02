@@ -28,7 +28,7 @@ FitnessCoach е семейно офлайн приложение за класи
 - Правила и прагове са таблици в `packages/planner/src/rules.ts`. Всяка промяна → увеличи `RULES_VERSION`.
 - Промяна на карта → увеличи `version` на картата и `CATALOG_VERSION`.
 - Промяна на формата на запис → нов `schemaVersion` + миграция + тест върху стари данни.
-- Платформен код само зад интерфейсите `StorageAdapter`, `Clock`, `CuePlayer`, `SessionEngine`, `PdfExporter`, `WearBridge`, `HealthStore`, `VideoSurface`.
+- Платформен код само зад интерфейсите `StorageAdapter`, `Clock`, `CuePlayer`, `SessionEngine`, `PdfExporter`, `WearBridge`, `HealthStore`, `VideoSurface`, `MusicControl`, `ExternalDisplay`.
 - Текстовете за потребителя са само в речниците (BG задължително, EN по възможност). Без твърдо зададен текст в компонентите.
 - Кратки функции, без debug изход, без TODO-заглушки вместо код, без празни catch блокове.
 - Коментари само за това, което кодът не показва; един ред.

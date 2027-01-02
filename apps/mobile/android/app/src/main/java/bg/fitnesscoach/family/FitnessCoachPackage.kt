@@ -19,6 +19,7 @@ class FitnessCoachPackage : BaseReactPackage() {
       WearBridgeModule.NAME -> WearBridgeModule(reactContext)
       HealthStoreModule.NAME -> HealthStoreModule(reactContext)
       MusicModule.NAME -> MusicModule(reactContext)
+      DisplayModule.NAME -> DisplayModule(reactContext)
       else -> null
     }
 
@@ -33,6 +34,7 @@ class FitnessCoachPackage : BaseReactPackage() {
       WearBridgeModule.NAME,
       HealthStoreModule.NAME,
       MusicModule.NAME,
+      DisplayModule.NAME,
     ).associateWith { name -> ReactModuleInfo(name, name, false, false, false, true) }
   }
 
